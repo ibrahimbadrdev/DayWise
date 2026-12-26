@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DayWise — Daily Habits &amp; Expenses, Calmly in One Place</title>
+  <meta name="description" content="DayWise is a polished native Android app for tracking daily habits, streaks, expenses, and monthly budgets with Arabic & English RTL support and Firebase Cloud Sync." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F5F9F8;
+      --surface: #FFFFFF;
+      --surface-alt: #EAF3F1;
+      --text: #10201E;
+      --text-muted: #4B635F;
+      --primary: #0F766E;
+      --primary-hover: #0B5D57;
+      --primary-soft: #CCFBF1;
+      --primary-on-soft: #0C4F4A;
+      --on-primary: #FFFFFF;
+      --border: #DCE8E5;
+      --warn-bg: #FEF3C7;
+      --warn-text: #92400E;
+      --warn-accent: #D97706;
+      --danger-bg: #FEE2E2;
+      --danger-text: #991B1B;
+      --danger-accent: #DC2626;
+      --ring-track: #E0ECE9;
+      --shadow: 0 20px 50px -20px rgba(15, 118, 110, 0.18), 0 4px 16px -4px rgba(16, 32, 30, 0.06);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --radius-sm: 14px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0B1414;
+      --surface: #121F1F;
+      --surface-alt: #182929;
+      --text: #E6F2F0;
+      --text-muted: #94B0AC;
+      --primary: #2DD4BF;
+      --primary-hover: #5EEAD4;
+      --primary-soft: #134E4A;
+      --primary-on-soft: #99F6E4;
+      --on-primary: #042F2E;
+      --border: #213736;
+      --warn-bg: #3B2F13;
+      --warn-text: #FCD34D;
+      --warn-accent: #F59E0B;
+      --danger-bg: #3F1B1B;
+      --danger-text: #FCA5A5;
+      --danger-accent: #F87171;
+      --ring-track: #223837;
+      --shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 480px at 15% -5%, color-mix(in srgb, var(--primary) 13%, transparent), transparent 60%),
+        radial-gradient(700px 420px at 90% 10%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    html[dir="rtl"] body {
+      font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: var(--on-primary);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--primary) 55%, transparent);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.94rem;
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover { color: var(--primary); }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--primary);
+      background: var(--surface-alt);
+    }
+
+    .pill-btn:active { transform: scale(0.97); }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 56px;
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      align-items: center;
+      gap: 48px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-on-soft);
+      font-weight: 700;
+      font-size: 0.82rem;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 4.4vw, 3.5rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    .hero-sub {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      max-width: 540px;
+      margin-bottom: 28px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .btn-primary, .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 52px;
+      padding: 0 24px;
+      border-radius: 16px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.98rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: none;
+      box-shadow: 0 12px 26px -10px color-mix(in srgb, var(--primary) 60%, transparent);
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover { border-color: var(--primary); background: var(--surface-alt); }
+
+    .trust-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .trust-row span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Interactive App Preview Phone */
+    .phone-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 36px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      max-width: 390px;
+      width: 100%;
+      justify-self: center;
+    }
+
+    .phone-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .phone-greeting {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .phone-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .demo-chip {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--primary-on-soft);
+      background: var(--primary-soft);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .ring-card {
+      background: var(--surface-alt);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 82px;
+      height: 82px;
+      flex-shrink: 0;
+    }
+
+    .ring-wrap svg {
+      width: 82px;
+      height: 82px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: var(--ring-track);
+      stroke-width: 9;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 9;
+      stroke-linecap: round;
+      stroke-dasharray: 201.06;
+      stroke-dashoffset: 100.53;
+      transition: stroke-dashoffset 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .ring-meta h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .ring-meta p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .spent-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary-on-soft);
+      background: var(--primary-soft);
+      padding: 4px 10px;
+      border-radius: 10px;
+    }
+
+    .habit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .habit-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: start;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .habit-item:hover { border-color: var(--primary); }
+
+    .habit-item.done {
+      background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface));
+      border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+    }
+
+    .habit-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid var(--text-muted);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--on-primary);
+      transition: all 0.18s ease;
+    }
+
+    .habit-item.done .habit-check {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .habit-streak {
+      margin-inline-start: auto;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .widget-hint {
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .mini-cta {
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+
+    /* Sections */
+    section { padding: 52px 0; }
+
+    .section-head {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 36px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 10px;
+    }
+
+    .section-head p {
+      color: var(--text-muted);
+      font-size: 1.02rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+    }
+
+    .card-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+    }
+
+    .card h3 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    /* Interactive Budget Alert Showcase */
+    .budget-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      align-items: center;
+      box-shadow: 0 12px 32px -18px rgba(16, 32, 30, 0.12);
+    }
+
+    .budget-bar-track {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--ring-track);
+      overflow: hidden;
+      margin: 14px 0;
+    }
+
+    .budget-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--primary);
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .budget-slider {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 10px 0 6px;
+    }
+
+    .budget-status {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: var(--primary-soft);
+      color: var(--primary-on-soft);
+    }
+
+    .budget-status.warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .budget-status.danger {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .budget-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    /* Tech pills */
+    .stack-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .stack-pill {
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0 48px;
+      margin-top: 32px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    footer a {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 920px) {
+      .hero { grid-template-columns: 1fr; padding-top: 40px; }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .budget-panel { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .grid-3 { grid-template-columns: 1fr; }
+      .container { padding: 0 18px; }
+      .budget-panel { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <span class="brand-badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </span>
+        <span>DayWise</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features" data-i18n="navFeatures">Features</a>
+        <a href="#budget" data-i18n="navBudget">Budget Alerts</a>
+        <a href="#stack" data-i18n="navStack">Tech Stack</a>
+      </nav>
+
+      <div class="nav-controls">
+        <button class="pill-btn" id="langToggle" type="button" aria-label="Switch language">العربية</button>
+        <button class="pill-btn" id="themeToggle" type="button" aria-label="Toggle theme">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="eyebrow" data-i18n="eyebrow">Android • Jetpack Compose • Cloud Sync</div>
+        <h1 data-i18n="heroTitle">Build better habits. Spend with clarity.</h1>
+        <p class="hero-sub" data-i18n="heroSub">
+          DayWise brings daily habit streaks, a monthly calendar, quick expense tracking, and smart 80% budget warnings together in one calm, bilingual Android app.
+        </p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="#features" data-i18n="ctaExplore">Explore Features</a>
+          <a class="btn-secondary" href="https://github.com" target="_blank" rel="noopener" data-i18n="ctaSource">View README on GitHub</a>
+        </div>
+        <div class="trust-row">
+          <span data-i18n="badgeRtl">✓ English &amp; Arabic RTL</span>
+          <span data-i18n="badgeWidget">✓ Home Screen Widget</span>
+          <span data-i18n="badgeSync">✓ Firebase Cloud Sync</span>
+        </div>
+      </div>
+
+      <!-- Interactive Demo Phone -->
+      <div class="phone-frame" aria-label="Interactive DayWise preview">
+        <div class="phone-top">
+          <div>
+            <div class="phone-greeting" data-i18n="demoGreeting">Good morning</div>
+            <div class="phone-title" data-i18n="demoTitle">Today's Rhythm</div>
+          </div>
+          <span class="demo-chip" data-i18n="demoChip">Try tapping</span>
+        </div>
+
+        <div class="ring-card">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 82 82" aria-hidden="true">
+              <circle class="ring-track" cx="41" cy="41" r="32"></circle>
+              <circle class="ring-progress" id="ringProgress" cx="41" cy="41" r="32"></circle>
+            </svg>
+            <div class="ring-label" id="ringLabel">50%</div>
+          </div>
+          <div class="ring-meta">
+            <h3 data-i18n="demoProgressTitle">Daily Progress</h3>
+            <p id="ringSub">2 of 4 habits done</p>
+            <div class="spent-pill" id="spentPill">Spent: 145 EGP</div>
+          </div>
+        </div>
+
+        <div class="habit-list" id="habitList">
+          <button type="button" class="habit-item done" data-streak="12">
+            <span class="habit-check">✓</span>
+            <span data-i18n="h1">Drink 8 glasses of water</span>
+            <span class="habit-streak">12d</span>
+          </button>
+          <button type="button" class="habit-item done" data-streak="7">
+            <span class="habit-check">✓</span>
+            <span data-i18n="h2">20-minute morning walk</span>
+            <span class="habit-streak">7d</span>
+          </button>
+          <button type="button" class="habit-item" data-streak="4">
+            <span class="habit-check"></span>
+            <span data-i18n="h3">Read 15 pages</span>
+            <span class="habit-streak">4d</span>
+          </button>
+          <button type="button" class="habit-item" data-streak="9">
+            <span class="habit-check"></span>
+            <span data-i18n="h4">Review daily spending</span>
+            <span class="habit-streak">9d</span>
+          </button>
+        </div>
+
+        <div class="widget-hint">
+          <span data-i18n="demoExpenseHint">Quick log coffee (+45 EGP)</span>
+          <button type="button" class="mini-cta" id="quickExpenseBtn" data-i18n="demoExpenseBtn">+ Expense</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Grid -->
+    <section id="features">
+      <div class="section-head">
+        <h2 data-i18n="featuresTitle">Everything you need, zero clutter</h2>
+        <p data-i18n="featuresSub">Designed with Material Design 3, rounded cards, smooth animations, and one calm teal accent.</p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <h3 data-i18n="f1Title">Home Progress Ring</h3>
+          <p data-i18n="f1Body">See today's completion ring, tap habits to check them off with subtle haptics, and review today's spending at a glance.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <h3 data-i18n="f2Title">Streaks &amp; Calendar</h3>
+          <p data-i18n="f2Body">Track current and best streaks, pick custom icons and weekly targets, and watch your monthly calendar light up.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+          </div>
+          <h3 data-i18n="f3Title">Fast Expense Tracking</h3>
+          <p data-i18n="f3Body">Log expenses in seconds by category, amount, note, and date — grouped cleanly by day with support for 7 currencies (default EGP).</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <h3 data-i18n="f4Title">Visual Stats</h3>
+          <p data-i18n="f4Body">Toggle between 7-day and 30-day charts to spot habit consistency trends and category spending breakdowns.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          </div>
+          <h3 data-i18n="f5Title">Jetpack Glance Widget</h3>
+          <p data-i18n="f5Body">Pin today's progress ring to your Android home screen with a one-tap shortcut to log a new expense immediately.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          </div>
+          <h3 data-i18n="f6Title">Cloud Sync &amp; RTL</h3>
+          <p data-i18n="f6Body">Secure per-user Firebase Firestore sync with Google Sign-In, instant offline access, dark/light themes, and full Arabic RTL support.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Interactive Budget Alert Demo -->
+    <section id="budget">
+      <div class="budget-panel">
+        <div>
+          <div class="eyebrow" data-i18n="budgetEyebrow">Smart Budget Guard</div>
+          <h2 style="font-size: clamp(1.5rem, 2.6vw, 2rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px;" data-i18n="budgetTitle">
+            Friendly warnings before you overspend
+          </h2>
+          <p style="color: var(--text-muted);" data-i18n="budgetDesc">
+            Set a monthly budget once and DayWise automatically warns you at 80% so you can adjust calmly before the month ends. Drag the slider to preview how it reacts.
+          </p>
+        </div>
+
+        <div>
+          <div class="budget-stats">
+            <span id="budgetSpentLabel">3,250 / 5,000 EGP</span>
+            <span id="budgetPercentLabel">65%</span>
+          </div>
+          <div class="budget-bar-track">
+            <div class="budget-bar-fill" id="budgetBarFill" style="width: 65%;"></div>
+          </div>
+          <input type="range" id="budgetSlider" class="budget-slider" min="0" max="6000" step="50" value="3250" aria-label="Monthly spending simulator" />
+          <div class="budget-status" id="budgetStatus">On track — 1,750 EGP left this month.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tech Stack -->
+    <section id="stack">
+      <div class="section-head">
+        <h2 data-i18n="stackTitle">Built with modern Android</h2>
+        <p data-i18n="stackSub">Clean MVVM architecture, reactive Kotlin Flows, and strict per-user Firestore security rules.</p>
+      </div>
+      <div class="stack-grid">
+        <span class="stack-pill">Kotlin</span>
+        <span class="stack-pill">Jetpack Compose</span>
+        <span class="stack-pill">Material Design 3</span>
+        <span class="stack-pill">Jetpack Glance</span>
+        <span class="stack-pill">Firebase Firestore</span>
+        <span class="stack-pill">Google Sign-In (Credential Manager)</span>
+        <span class="stack-pill">DataStore Preferences</span>
+        <span class="stack-pill">Coroutines &amp; Flow</span>
+        <span class="stack-pill">EN / AR RTL</span>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p data-i18n="footerText">DayWise — Calm habit &amp; expense tracking for Android.</p>
+      <p style="margin-top: 6px; font-size: 0.85rem;" data-i18n="footerNote">Ready for GitHub Pages from the <code>/docs</code> folder.</p>
+    </div>
+  </footer>
+
+  <script>
+    const copy = {
+      en: {
+        navFeatures: "Features",
+        navBudget: "Budget Alerts",
+        navStack: "Tech Stack",
+        langBtn: "العربية",
+        eyebrow: "Android • Jetpack Compose • Cloud Sync",
+        heroTitle: "Build better habits. Spend with clarity.",
+        heroSub: "DayWise brings daily habit streaks, a monthly calendar, quick expense tracking, and smart 80% budget warnings together in one calm, bilingual Android app.",
+        ctaExplore: "Explore Features",
+        ctaSource: "View README on GitHub",
+        badgeRtl: "✓ English & Arabic RTL",
+        badgeWidget: "✓ Home Screen Widget",
+        badgeSync: "✓ Firebase Cloud Sync",
+        demoGreeting: "Good morning",
+        demoTitle: "Today's Rhythm",
+        demoChip: "Try tapping",
+        demoProgressTitle: "Daily Progress",
+        h1: "Drink 8 glasses of water",
+        h2: "20-minute morning walk",
+        h3: "Read 15 pages",
+        h4: "Review daily spending",
+        demoExpenseHint: "Quick log coffee (+45 EGP)",
+        demoExpenseBtn: "+ Expense",
+        featuresTitle: "Everything you need, zero clutter",
+        featuresSub: "Designed with Material Design 3, rounded cards, smooth animations, and one calm teal accent.",
+        f1Title: "Home Progress Ring",
+        f1Body: "See today's completion ring, tap habits to check them off with subtle haptics, and review today's spending at a glance.",
+        f2Title: "Streaks & Calendar",
+        f2Body: "Track current and best streaks, pick custom icons and weekly targets, and watch your monthly calendar light up.",
+        f3Title: "Fast Expense Tracking",
+        f3Body: "Log expenses in seconds by category, amount, note, and date — grouped cleanly by day with support for 7 currencies (default EGP).",
+        f4Title: "Visual Stats",
+        f4Body: "Toggle between 7-day and 30-day charts to spot habit consistency trends and category spending breakdowns.",
+        f5Title: "Jetpack Glance Widget",
+        f5Body: "Pin today's progress ring to your Android home screen with a one-tap shortcut to log a new expense immediately.",
+        f6Title: "Cloud Sync & RTL",
+        f6Body: "Secure per-user Firebase Firestore sync with Google Sign-In, instant offline access, dark/light themes, and full Arabic RTL support.",
+        budgetEyebrow: "Smart Budget Guard",
+        budgetTitle: "Friendly warnings before you overspend",
+        budgetDesc: "Set a monthly budget once and DayWise automatically warns you at 80% so you can adjust calmly before the month ends. Drag the slider to preview how it reacts.",
+        stackTitle: "Built with modern Android",
+        stackSub: "Clean MVVM architecture, reactive Kotlin Flows, and strict per-user Firestore security rules.",
+        footerText: "DayWise — Calm habit & expense tracking for Android.",
+        footerNote: "Ready for GitHub Pages from the /docs folder.",
+        currency: "EGP",
+        doneSub: (d, t) => `${d} of ${t} habits done`,
+        allDone: "All habits complete today!",
+        spentFmt: (v) => `Spent: ${v} EGP`,
+        onTrack: (left) => `On track — ${left.toLocaleString()} EGP left this month.`,
+        warn80: (pct) => `Heads up — you've used ${pct}% of your monthly budget.`,
+        over100: (over) => `Monthly budget exceeded by ${over.toLocaleString()} EGP.`
+      },
+      ar: {
+        navFeatures: "المميزات",
+        navBudget: "تنبيهات الميزانية",
+        navStack: "التقنيات",
+        langBtn: "English",
+        eyebrow: "أندرويد • Jetpack Compose • مزامنة سحابية",
+        heroTitle: "ابنِ عادات أفضل. وتابع إنفاقك بوعي.",
+        heroSub: "يجمع DayWise بين تتبع العادات اليومية، التقويم الشهري، تسجيل المصاريف السريع، وتنبيهات الميزانية عند 80% في تطبيق أندرويد هادئ ثنائي اللغة.",
+        ctaExplore: "استكشف المميزات",
+        ctaSource: "عرض README على GitHub",
+        badgeRtl: "✓ العربية والإنجليزية مع RTL",
+        badgeWidget: "✓ ويدجت للشاشة الرئيسية",
+        badgeSync: "✓ مزامنة Firebase السحابية",
+        demoGreeting: "صباح الخير",
+        demoTitle: "إيقاع اليوم",
+        demoChip: "جرّب الضغط",
+        demoProgressTitle: "التقدم اليومي",
+        h1: "شرب 8 أكواب ماء",
+        h2: "مشي صباحي 20 دقيقة",
+        h3: "قراءة 15 صفحة",
+        h4: "مراجعة مصاريف اليوم",
+        demoExpenseHint: "تسجيل سريع لقهوة (+45 ج.م)",
+        demoExpenseBtn: "+ مصروف",
+        featuresTitle: "كل ما تحتاجه بدون تعقيد",
+        featuresSub: "مصمم بنظام Material Design 3 وبطاقات دائرية وحركات ناعمة ولون تركوازي هادئ.",
+        f1Title: "حلقة التقدم اليومي",
+        f1Body: "تابع حلقة الإنجاز اليومية، اضغط على العادات لإنهائها مع اهتزاز لطيف، وراجع إنفاق اليوم بلمحة.",
+        f2Title: "السلاسل والتقويم",
+        f2Body: "تابع السلسلة الحالية والأفضل، واختر أيقونات وأهدافاً أسبوعية، وشاهد تقويمك الشهري يضيء يومياً.",
+        f3Title: "تسجيل مصاريف سريع",
+        f3Body: "سجّل المصاريف في ثوانٍ حسب الفئة والمبلغ والملاحظة والتاريخ مع دعم 7 عملات (الافتراضي الجنيه المصري).",
+        f4Title: "إحصائيات بصرية",
+        f4Body: "بدّل بين رسوم 7 أيام و30 يوماً لمتابعة انتظام عاداتك وتوزيع الإنفاق حسب الفئة.",
+        f5Title: "ويدجت للشاشة الرئيسية",
+        f5Body: "ثبّت حلقة إنجاز اليوم على شاشة هاتفك مع زر سريع لإضافة مصروف جديد فوراً.",
+        f6Title: "مزامنة سحابية ودعم RTL",
+        f6Body: "مزامنة خاصة وآمنة عبر Firebase Firestore مع تسجيل الدخول بحساب Google ووصول فوري دون اتصال ودعم كامل للعربية.",
+        budgetEyebrow: "حارس الميزانية الذكي",
+        budgetTitle: "تنبيهات لطيفة قبل تجاوز الميزانية",
+        budgetDesc: "حدّد ميزانيتك الشهرية مرة واحدة وسينبّهك DayWise تلقائياً عند الوصول إلى 80%. حرّك المؤشر لتجربة التنبيه.",
+        stackTitle: "مبني بأحدث تقنيات أندرويد",
+        stackSub: "معمارية MVVM نظيفة وتدفقات Kotlin التفاعلية وقواعد أمان Firestore صارمة لكل مستخدم.",
+        footerText: "DayWise — تتبع هادئ للعادات والمصاريف على أندرويد.",
+        footerNote: "جاهز للنشر عبر GitHub Pages من مجلد /docs.",
+        currency: "ج.م",
+        doneSub: (d, t) => `تم إنجاز ${d} من ${t} عادات`,
+        allDone: "أحسنت! أتممت جميع عادات اليوم",
+        spentFmt: (v) => `اليوم: ${v} ج.م`,
+        onTrack: (left) => `أنت في المسار الصحيح — المتبقي ${left.toLocaleString()} ج.م هذا الشهر.`,
+        warn80: (pct) => `تنبيه — استهلكت ${pct}% من ميزانيتك الشهرية.`,
+        over100: (over) => `تم تجاوز الميزانية بمقدار ${over.toLocaleString()} ج.م.`
+      }
+    };
+
+    let lang = "en";
+    let spentToday = 145;
+    const budgetLimit = 5000;
+    const CIRC = 2 * Math.PI * 32;
+
+    const ringProgress = document.getElementById("ringProgress");
+    const ringLabel = document.getElementById("ringLabel");
+    const ringSub = document.getElementById("ringSub");
+    const spentPill = document.getElementById("spentPill");
+    const habitButtons = Array.from(document.querySelectorAll(".habit-item"));
+    const budgetSlider = document.getElementById("budgetSlider");
+    const budgetBarFill = document.getElementById("budgetBarFill");
+    const budgetSpentLabel = document.getElementById("budgetSpentLabel");
+    const budgetPercentLabel = document.getElementById("budgetPercentLabel");
+    const budgetStatus = document.getElementById("budgetStatus");
+
+    function updateRing() {
+      const done = habitButtons.filter((b) => b.classList.contains("done")).length;
+      const total = habitButtons.length;
+      const ratio = done / total;
+      const pct = Math.round(ratio * 100);
+      ringProgress.style.strokeDashoffset = (CIRC * (1 - ratio)).toFixed(2);
+      ringLabel.textContent = `${pct}%`;
+      ringSub.textContent = done === total ? copy[lang].allDone : copy[lang].doneSub(done, total);
+      spentPill.textContent = copy[lang].spentFmt(spentToday);
+    }
+
+    function updateBudget() {
+      const val = Number(budgetSlider.value);
+      const pct = Math.round((val / budgetLimit) * 100);
+      const clamped = Math.min(pct, 100);
+      const t = copy[lang];
+      budgetSpentLabel.textContent = `${val.toLocaleString()} / ${budgetLimit.toLocaleString()} ${t.currency}`;
+      budgetPercentLabel.textContent = `${pct}%`;
+      budgetBarFill.style.width = `${clamped}%`;
+      budgetStatus.className = "budget-status";
+
+      if (pct >= 100) {
+        budgetBarFill.style.backgroundColor = "var(--danger-accent)";
+        budgetStatus.classList.add("danger");
+        budgetStatus.textContent = t.over100(val - budgetLimit);
+      } else if (pct >= 80) {
+        budgetBarFill.style.backgroundColor = "var(--warn-accent)";
+        budgetStatus.classList.add("warn");
+        budgetStatus.textContent = t.warn80(pct);
+      } else {
+        budgetBarFill.style.backgroundColor = "var(--primary)";
+        budgetStatus.textContent = t.onTrack(budgetLimit - val);
+      }
+    }
+
+    function applyLanguage(nextLang) {
+      lang = nextLang;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      const t = copy[lang];
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (t[key]) el.textContent = t[key];
+      });
+      document.getElementById("langToggle").textContent = t.langBtn;
+      updateRing();
+      updateBudget();
+    }
+
+    habitButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const isDone = btn.classList.toggle("done");
+        btn.querySelector(".habit-check").textContent = isDone ? "✓" : "";
+        updateRing();
+      });
+    });
+
+    document.getElementById("quickExpenseBtn").addEventListener("click", () => {
+      spentToday += 45;
+      updateRing();
+    });
+
+    budgetSlider.addEventListener("input", updateBudget);
+
+    document.getElementById("langToggle").addEventListener("click", () => {
+      applyLanguage(lang === "en" ? "ar" : "en");
+    });
+
+    const themeBtn = document.getElementById("themeToggle");
+    const themeIcon = document.getElementById("themeIcon");
+    themeBtn.addEventListener("click", () => {
+      const html = document.documentElement;
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      themeIcon.textContent = next === "dark" ? "☀️" : "🌙";
+    });
+
+    updateRing();
+    updateBudget();
+  </script>
+</body>
+</html>
