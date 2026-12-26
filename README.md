@@ -5,8 +5,11 @@
 ![Backend](https://img.shields.io/badge/Firebase-Cloud%20Firestore-FFCA28?logo=firebase&logoColor=black)
 ![Languages](https://img.shields.io/badge/i18n-EN%20%7C%20AR%20(RTL)-0F766E)
 ![License](https://img.shields.io/badge/License-MIT-blue.svg)
+[![Live Website](https://img.shields.io/badge/Website-Live%20Demo-0F766E?logo=githubpages&logoColor=white)](https://ibrahimbadrdev.github.io/DayWise/)
 
 **Track daily habits and expenses in one calm, modern Android app.**
+
+[View Live Landing Page](https://ibrahimbadrdev.github.io/DayWise/) · [Source on GitHub](https://github.com/ibrahimbadrdev/DayWise)
 
 DayWise is a native Android application built with **Kotlin**, **Jetpack Compose**, and **Material Design 3**. It combines daily habit tracking, streak motivation, quick expense logging, monthly budget alerts, and visual analytics — backed by **Firebase Cloud Firestore** with offline caching and **Google Sign-In**.
 
@@ -124,12 +127,10 @@ FIRESTORE_EMULATOR_HOST="127.0.0.1:8085" node --test firestore.test.js
 
 ## Website (GitHub Pages)
 
-A bilingual (English & Arabic RTL), light/dark responsive landing page for DayWise is included at [`docs/index.html`](docs/index.html).
+- **Live Landing Page:** [https://ibrahimbadrdev.github.io/DayWise/](https://ibrahimbadrdev.github.io/DayWise/)
+- **Source:** [`docs/index.html`](docs/index.html) (auto-deployed via [`.github/workflows/pages.yml`](.github/workflows/pages.yml))
 
-To publish it on GitHub Pages:
-1. Push this repository to GitHub.
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, choose your main branch and the **`/docs`** folder, and click **Save**.
+A bilingual (English & Arabic RTL), light/dark responsive landing page with an interactive habit progress ring and 80% budget alert preview.
 
 ---
 
