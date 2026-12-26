@@ -136,10 +136,15 @@ A bilingual (English & Arabic RTL), light/dark responsive landing page with an i
 
 ## Project Documentation
 
+- [Architecture Guide](docs/ARCHITECTURE.md)
+- [Firebase Setup Guide](docs/FIREBASE_SETUP.md)
+- [Privacy Policy](docs/PRIVACY_POLICY.md)
 - [Changelog](CHANGELOG.md)
+- [Support](SUPPORT.md)
 - [Contributing Guide](CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security Policy](SECURITY.md)
+- [Citation Metadata](CITATION.cff)
 
 ## License
 

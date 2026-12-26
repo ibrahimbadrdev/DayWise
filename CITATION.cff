@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: DayWise
+message: "If you use or reference DayWise in your work, please cite it using the metadata below."
+type: software
+authors:
+  - alias: ibrahimbadrdev
+repository-code: "https://github.com/ibrahimbadrdev/DayWise"
+url: "https://ibrahimbadrdev.github.io/DayWise/"
+license: MIT
+version: 1.0.0
+date-released: 2026-12-26
+abstract: "Native Android app built with Kotlin, Jetpack Compose, Material Design 3, and Jetpack Glance for tracking daily habits, streaks, expenses, and monthly budgets with 80% alerts, English & Arabic RTL support, and Firebase Cloud Firestore sync."
+keywords:
+  - android
+  - kotlin
+  - jetpack-compose
+  - material3
+  - jetpack-glance
+  - firebase
+  - firestore
+  - habit-tracker
+  - expense-tracker
+  - rtl
+  - arabic
