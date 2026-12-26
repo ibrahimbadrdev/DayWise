@@ -1,0 +1,191 @@
+<resources>
+    <string name="app_name">DayWise</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_habits">العادات</string>
+    <string name="nav_expenses">المصاريف</string>
+    <string name="nav_stats">الإحصائيات</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Common -->
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_add">إضافة</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_done">تم</string>
+    <string name="action_clear">مسح</string>
+    <string name="action_reset">إعادة ضبط</string>
+    <string name="action_see_all">عرض الكل</string>
+    <string name="today">اليوم</string>
+    <string name="yesterday">أمس</string>
+    <string name="tomorrow">غداً</string>
+
+    <!-- Greetings -->
+    <string name="greeting_morning">صباح الخير</string>
+    <string name="greeting_afternoon">مساء الخير</string>
+    <string name="greeting_evening">طاب مساؤك</string>
+
+    <!-- Home -->
+    <string name="home_daily_progress">التقدم اليومي</string>
+    <string name="home_habits_done_format">تم إنجاز %1$d من %2$d عادات</string>
+    <string name="home_all_done">أحسنت! أتممت جميع عادات اليوم</string>
+    <string name="home_no_habits_yet">لا توجد عادات مضافة بعد</string>
+    <string name="home_spent_today">مصروف اليوم</string>
+    <string name="home_best_streak">أفضل سلسلة</string>
+    <string name="home_days_format">%1$d يوم</string>
+    <string name="home_todays_habits">عادات اليوم</string>
+    <string name="home_todays_spending">مصاريف اليوم</string>
+    <string name="home_add_habit">إضافة عادة</string>
+    <string name="home_quick_expense">تسجيل مصروف</string>
+    <string name="home_empty_habits_title">ابدأ روتينك اليومي</string>
+    <string name="home_empty_habits_body">أضف عادة بسيطة تريد بناءها، واضغط عليها يومياً للحفاظ على سلسلتك.</string>
+    <string name="home_empty_expenses_title">لا توجد مصاريف اليوم</string>
+    <string name="home_empty_expenses_body">سجّل مشترياتك ومصاريفك في ثوانٍ لتبقى على اطلاع بميزانيتك.</string>
+    <string name="home_tap_to_complete">اضغط للإنجاز</string>
+    <string name="home_completed">مكتملة</string>
+
+    <!-- Habits -->
+    <string name="habits_title">العادات</string>
+    <string name="habits_subtitle">ابنِ الاستمرارية يوماً بعد يوم</string>
+    <string name="habits_calendar_title">التقويم الشهري</string>
+    <string name="habits_selected_day_format">اليوم المحدد: %1$s</string>
+    <string name="habits_your_habits">عاداتك</string>
+    <string name="habits_streak_format">سلسلة %1$d يوم</string>
+    <string name="habits_best_format">الأفضل %1$d</string>
+    <string name="habits_goal_format">%1$d أيام/أسبوع</string>
+    <string name="habits_add_title">عادة جديدة</string>
+    <string name="habits_edit_title">تعديل العادة</string>
+    <string name="habits_name_label">اسم العادة</string>
+    <string name="habits_name_placeholder">مثال: شرب 8 أكواب ماء</string>
+    <string name="habits_note_label">ملاحظة أو محفّز (اختياري)</string>
+    <string name="habits_note_placeholder">مثال: بعد قهوة الصباح مباشرة</string>
+    <string name="habits_icon_label">اختر أيقونة</string>
+    <string name="habits_target_label">الهدف الأسبوعي</string>
+    <string name="habits_target_chip_format">%1$d أيام</string>
+    <string name="habits_error_name_required">يرجى إدخال اسم العادة.</string>
+    <string name="habits_error_name_too_long">اجعل الاسم أقل من 60 حرفاً.</string>
+    <string name="habits_delete_title">حذف العادة؟</string>
+    <string name="habits_delete_message">سيؤدي هذا إلى حذف \"%1$s\" وسجل إنجازاتها نهائياً.</string>
+    <string name="habits_empty_title">لا توجد عادات بعد</string>
+    <string name="habits_empty_body">أنشئ عادتك الأولى لتتبع السلاسل وإضاءة التقويم الشهري.</string>
+    <string name="habits_add_first">إنشاء أول عادة</string>
+    <string name="habits_completed_count_format">%1$d/%2$d مكتمل</string>
+
+    <!-- Expenses -->
+    <string name="expenses_title">المصاريف</string>
+    <string name="expenses_subtitle">تابع إنفاقك بوعي وهدوء</string>
+    <string name="expenses_budget_title">الميزانية الشهرية</string>
+    <string name="expenses_budget_not_set">لم يتم تحديد ميزانية شهرية بعد</string>
+    <string name="expenses_budget_set_cta">تحديد الميزانية</string>
+    <string name="expenses_budget_edit_cta">تعديل</string>
+    <string name="expenses_budget_dialog_title">الميزانية الشهرية</string>
+    <string name="expenses_budget_label">مبلغ الميزانية</string>
+    <string name="expenses_budget_error">أدخل مبلغاً صحيحاً أكبر من 0.</string>
+    <string name="expenses_budget_spent_format">تم صرف %1$s من %2$s</string>
+    <string name="expenses_budget_remaining_format">المتبقي %1$s</string>
+    <string name="expenses_budget_over_format">تجاوزت الميزانية بمقدار %1$s</string>
+    <string name="expenses_budget_warning_80">تنبيه — استهلكت %1$d%% من ميزانيتك الشهرية.</string>
+    <string name="expenses_budget_warning_100">تم تجاوز الميزانية الشهرية (%1$d%% مستهلك).</string>
+    <string name="expenses_quick_add">إضافة سريعة</string>
+    <string name="expenses_add_title">إضافة مصروف</string>
+    <string name="expenses_edit_title">تعديل المصروف</string>
+    <string name="expenses_amount_label">المبلغ</string>
+    <string name="expenses_amount_placeholder">0.00</string>
+    <string name="expenses_category_label">الفئة</string>
+    <string name="expenses_note_label">ملاحظة (اختياري)</string>
+    <string name="expenses_note_placeholder">مثال: غداء مع الأصدقاء</string>
+    <string name="expenses_date_label">التاريخ</string>
+    <string name="expenses_error_amount">يرجى إدخال مبلغ أكبر من 0.</string>
+    <string name="expenses_delete_title">حذف المصروف؟</string>
+    <string name="expenses_delete_message">هل تريد حذف %1$s (%2$s)؟ لا يمكن التراجع عن هذا الإجراء.</string>
+    <string name="expenses_empty_title">لا توجد مصاريف هذا الشهر</string>
+    <string name="expenses_empty_body">استخدم الإضافة السريعة لتسجيل أول مصروف ومتابعة ميزانيتك الشهرية.</string>
+    <string name="expenses_month_total">إجمالي هذا الشهر</string>
+    <string name="expenses_history">حسب اليوم</string>
+
+    <!-- Categories -->
+    <string name="cat_food">طعام</string>
+    <string name="cat_transport">مواصلات</string>
+    <string name="cat_shopping">تسوق</string>
+    <string name="cat_bills">فواتير</string>
+    <string name="cat_health">صحة</string>
+    <string name="cat_entertainment">ترفيه</string>
+    <string name="cat_education">تعليم</string>
+    <string name="cat_other">أخرى</string>
+
+    <!-- Stats -->
+    <string name="stats_title">الإحصائيات</string>
+    <string name="stats_subtitle">تحليلات من بياناتك المحلية</string>
+    <string name="stats_period_7">7 أيام</string>
+    <string name="stats_period_30">30 يوماً</string>
+    <string name="stats_habits_chart_title">إنجاز العادات</string>
+    <string name="stats_avg_completion">المتوسط</string>
+    <string name="stats_total_completions">الإنجازات</string>
+    <string name="stats_active_streaks">سلاسل نشطة</string>
+    <string name="stats_spending_chart_title">الإنفاق حسب الفئة</string>
+    <string name="stats_total_spent">إجمالي الإنفاق</string>
+    <string name="stats_empty_habits_title">لا توجد بيانات كافية بعد</string>
+    <string name="stats_empty_habits_body">أكمل عاداتك لعدة أيام ليظهر لك رسم تطور أدائك هنا.</string>
+    <string name="stats_empty_expenses_title">لا توجد مصاريف مسجلة</string>
+    <string name="stats_empty_expenses_body">أضف مصاريف خلال هذه الفترة لعرض توزيعها حسب الفئة.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_subtitle">خصّص تجربتك في DayWise</string>
+    <string name="settings_section_appearance">المظهر</string>
+    <string name="settings_theme_label">السمة</string>
+    <string name="settings_theme_system">النظام</string>
+    <string name="settings_theme_light">فاتح</string>
+    <string name="settings_theme_dark">داكن</string>
+    <string name="settings_section_localization">اللغة والعملة</string>
+    <string name="settings_language_label">اللغة</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_ar">العربية (Arabic)</string>
+    <string name="settings_currency_label">العملة</string>
+    <string name="settings_currency_dialog_title">اختر العملة</string>
+    <string name="settings_section_budget">الميزانية</string>
+    <string name="settings_monthly_budget">الميزانية الشهرية</string>
+    <string name="settings_budget_unset">غير محددة</string>
+    <string name="settings_section_data">الخصوصية والبيانات</string>
+    <string name="settings_offline_title">تخزين محلي 100%</string>
+    <string name="settings_offline_body">جميع عاداتك وسجلاتك ومصاريفك محفوظة على جهازك فقط. بدون حساب أو مزامنة سحابية.</string>
+    <string name="settings_reset_data">مسح جميع البيانات</string>
+    <string name="settings_reset_body">حذف كل العادات والسجلات والمصاريف من هذا الجهاز</string>
+    <string name="settings_reset_dialog_title">مسح جميع البيانات؟</string>
+    <string name="settings_reset_dialog_message">سيتم حذف جميع العادات وسجلات الإنجاز والمصاريف نهائياً من هذا الجهاز. ستبقى إعدادات المظهر واللغة والعملة كما هي.</string>
+    <string name="settings_about_title">DayWise</string>
+    <string name="settings_about_version">الإصدار 1.0 • نسخة دون اتصال</string>
+
+    <!-- Currencies -->
+    <string name="currency_egp">الجنيه المصري (EGP)</string>
+    <string name="currency_usd">الدولار الأمريكي (USD)</string>
+    <string name="currency_eur">اليورو (EUR)</string>
+    <string name="currency_gbp">الجنيه الإسترليني (GBP)</string>
+    <string name="currency_sar">الريال السعودي (SAR)</string>
+    <string name="currency_aed">الدرهم الإماراتي (AED)</string>
+    <string name="currency_kwd">الدينار الكويتي (KWD)</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_previous_month">الشهر السابق</string>
+    <string name="cd_next_month">الشهر التالي</string>
+    <string name="cd_previous_day">اليوم السابق</string>
+    <string name="cd_next_day">اليوم التالي</string>
+    <string name="cd_edit_habit">تعديل العادة</string>
+    <string name="cd_delete_habit">حذف العادة</string>
+    <string name="cd_edit_expense">تعديل المصروف</string>
+    <string name="cd_delete_expense">حذف المصروف</string>
+    <string name="cd_toggle_habit">تبديل حالة إنجاز العادة</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_description">تابع حلقة إنجاز عادات اليوم وأضف مصروفاً جديداً بسرعة.</string>
+    <string name="widget_title">عادات اليوم</string>
+    <string name="widget_done_format">تم %1$d من %2$d</string>
+    <string name="widget_all_done">أحسنت! اكتمل اليوم</string>
+    <string name="widget_no_habits">لا توجد عادات بعد</string>
+    <string name="widget_spent_today_format">اليوم: %1$s</string>
+    <string name="widget_add_expense">+ مصروف</string>
+    <string name="widget_loading">جارٍ تحميل DayWise…</string>
+</resources>

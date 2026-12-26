@@ -1,0 +1,191 @@
+<resources>
+    <string name="app_name">DayWise</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_habits">Habits</string>
+    <string name="nav_expenses">Expenses</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_add">Add</string>
+    <string name="action_close">Close</string>
+    <string name="action_done">Done</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_see_all">See all</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="tomorrow">Tomorrow</string>
+
+    <!-- Greetings -->
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+
+    <!-- Home -->
+    <string name="home_daily_progress">Daily Progress</string>
+    <string name="home_habits_done_format">%1$d of %2$d habits done</string>
+    <string name="home_all_done">All habits complete today!</string>
+    <string name="home_no_habits_yet">No habits scheduled yet</string>
+    <string name="home_spent_today">Spent Today</string>
+    <string name="home_best_streak">Best Streak</string>
+    <string name="home_days_format">%1$d d</string>
+    <string name="home_todays_habits">Today\'s Habits</string>
+    <string name="home_todays_spending">Today\'s Spending</string>
+    <string name="home_add_habit">Add Habit</string>
+    <string name="home_quick_expense">Log Expense</string>
+    <string name="home_empty_habits_title">Start your daily rhythm</string>
+    <string name="home_empty_habits_body">Add a small habit you want to build and tap it each day to keep your streak alive.</string>
+    <string name="home_empty_expenses_title">No expenses logged today</string>
+    <string name="home_empty_expenses_body">Track coffee, groceries, or rides in seconds to stay aware of your budget.</string>
+    <string name="home_tap_to_complete">Tap to complete</string>
+    <string name="home_completed">Completed</string>
+
+    <!-- Habits -->
+    <string name="habits_title">Habits</string>
+    <string name="habits_subtitle">Build consistency, one day at a time</string>
+    <string name="habits_calendar_title">Monthly Calendar</string>
+    <string name="habits_selected_day_format">Selected: %1$s</string>
+    <string name="habits_your_habits">Your Habits</string>
+    <string name="habits_streak_format">%1$d day streak</string>
+    <string name="habits_best_format">Best %1$d</string>
+    <string name="habits_goal_format">%1$d days/week</string>
+    <string name="habits_add_title">New Habit</string>
+    <string name="habits_edit_title">Edit Habit</string>
+    <string name="habits_name_label">Habit name</string>
+    <string name="habits_name_placeholder">e.g. Drink 8 glasses of water</string>
+    <string name="habits_note_label">Cue or note (optional)</string>
+    <string name="habits_note_placeholder">e.g. Right after morning coffee</string>
+    <string name="habits_icon_label">Choose an icon</string>
+    <string name="habits_target_label">Weekly target</string>
+    <string name="habits_target_chip_format">%1$dd</string>
+    <string name="habits_error_name_required">Please enter a habit name.</string>
+    <string name="habits_error_name_too_long">Keep the name under 60 characters.</string>
+    <string name="habits_delete_title">Delete habit?</string>
+    <string name="habits_delete_message">This will permanently remove \"%1$s\" and its completion history.</string>
+    <string name="habits_empty_title">No habits yet</string>
+    <string name="habits_empty_body">Create your first habit to track streaks and see your monthly calendar light up.</string>
+    <string name="habits_add_first">Create First Habit</string>
+    <string name="habits_completed_count_format">%1$d/%2$d done</string>
+
+    <!-- Expenses -->
+    <string name="expenses_title">Expenses</string>
+    <string name="expenses_subtitle">Stay mindful of your spending</string>
+    <string name="expenses_budget_title">Monthly Budget</string>
+    <string name="expenses_budget_not_set">No monthly budget set yet</string>
+    <string name="expenses_budget_set_cta">Set Budget</string>
+    <string name="expenses_budget_edit_cta">Edit</string>
+    <string name="expenses_budget_dialog_title">Monthly Budget</string>
+    <string name="expenses_budget_label">Budget amount</string>
+    <string name="expenses_budget_error">Enter a valid amount greater than 0.</string>
+    <string name="expenses_budget_spent_format">%1$s of %2$s spent</string>
+    <string name="expenses_budget_remaining_format">%1$s left</string>
+    <string name="expenses_budget_over_format">%1$s over budget</string>
+    <string name="expenses_budget_warning_80">Heads up — you\'ve used %1$d%% of your monthly budget.</string>
+    <string name="expenses_budget_warning_100">Monthly budget exceeded (%1$d%% used).</string>
+    <string name="expenses_quick_add">Quick Add</string>
+    <string name="expenses_add_title">Add Expense</string>
+    <string name="expenses_edit_title">Edit Expense</string>
+    <string name="expenses_amount_label">Amount</string>
+    <string name="expenses_amount_placeholder">0.00</string>
+    <string name="expenses_category_label">Category</string>
+    <string name="expenses_note_label">Note (optional)</string>
+    <string name="expenses_note_placeholder">e.g. Lunch with friends</string>
+    <string name="expenses_date_label">Date</string>
+    <string name="expenses_error_amount">Please enter an amount greater than 0.</string>
+    <string name="expenses_delete_title">Delete expense?</string>
+    <string name="expenses_delete_message">Remove %1$s (%2$s)? This action cannot be undone.</string>
+    <string name="expenses_empty_title">No expenses this month</string>
+    <string name="expenses_empty_body">Use Quick Add to log your first expense and monitor your monthly budget.</string>
+    <string name="expenses_month_total">Spent this month</string>
+    <string name="expenses_history">By Day</string>
+
+    <!-- Categories -->
+    <string name="cat_food">Food</string>
+    <string name="cat_transport">Transport</string>
+    <string name="cat_shopping">Shopping</string>
+    <string name="cat_bills">Bills</string>
+    <string name="cat_health">Health</string>
+    <string name="cat_entertainment">Leisure</string>
+    <string name="cat_education">Learning</string>
+    <string name="cat_other">Other</string>
+
+    <!-- Stats -->
+    <string name="stats_title">Stats</string>
+    <string name="stats_subtitle">Insights from your local data</string>
+    <string name="stats_period_7">7 Days</string>
+    <string name="stats_period_30">30 Days</string>
+    <string name="stats_habits_chart_title">Habit Completion</string>
+    <string name="stats_avg_completion">Average</string>
+    <string name="stats_total_completions">Check-ins</string>
+    <string name="stats_active_streaks">Active Streaks</string>
+    <string name="stats_spending_chart_title">Spending by Category</string>
+    <string name="stats_total_spent">Total Spent</string>
+    <string name="stats_empty_habits_title">Not enough habit data yet</string>
+    <string name="stats_empty_habits_body">Complete habits over a few days to see your trend chart take shape.</string>
+    <string name="stats_empty_expenses_title">No spending recorded</string>
+    <string name="stats_empty_expenses_body">Add expenses in this period to break down your spending by category.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Personalize your DayWise experience</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_label">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_section_localization">Language &amp; Currency</string>
+    <string name="settings_language_label">Language</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_ar">العربية (Arabic)</string>
+    <string name="settings_currency_label">Currency</string>
+    <string name="settings_currency_dialog_title">Choose Currency</string>
+    <string name="settings_section_budget">Budget</string>
+    <string name="settings_monthly_budget">Monthly Budget</string>
+    <string name="settings_budget_unset">Not set</string>
+    <string name="settings_section_data">Privacy &amp; Data</string>
+    <string name="settings_offline_title">100% Offline Storage</string>
+    <string name="settings_offline_body">All habits, logs, and expenses stay strictly on your device. No account or cloud sync.</string>
+    <string name="settings_reset_data">Reset all data</string>
+    <string name="settings_reset_body">Delete all habits, logs, and expenses from this device</string>
+    <string name="settings_reset_dialog_title">Reset all data?</string>
+    <string name="settings_reset_dialog_message">Every habit, completion log, and expense will be permanently deleted from this device. Your theme, language, and currency preferences will stay.</string>
+    <string name="settings_about_title">DayWise</string>
+    <string name="settings_about_version">Version 1.0 • Offline Edition</string>
+
+    <!-- Currencies -->
+    <string name="currency_egp">Egyptian Pound (EGP)</string>
+    <string name="currency_usd">US Dollar (USD)</string>
+    <string name="currency_eur">Euro (EUR)</string>
+    <string name="currency_gbp">British Pound (GBP)</string>
+    <string name="currency_sar">Saudi Riyal (SAR)</string>
+    <string name="currency_aed">UAE Dirham (AED)</string>
+    <string name="currency_kwd">Kuwaiti Dinar (KWD)</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_previous_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="cd_previous_day">Previous day</string>
+    <string name="cd_next_day">Next day</string>
+    <string name="cd_edit_habit">Edit habit</string>
+    <string name="cd_delete_habit">Delete habit</string>
+    <string name="cd_edit_expense">Edit expense</string>
+    <string name="cd_delete_expense">Delete expense</string>
+    <string name="cd_toggle_habit">Toggle habit completion</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_description">Track today\'s habit progress ring and quickly add a new expense.</string>
+    <string name="widget_title">Today\'s Habits</string>
+    <string name="widget_done_format">%1$d of %2$d done</string>
+    <string name="widget_all_done">All done today!</string>
+    <string name="widget_no_habits">No habits yet</string>
+    <string name="widget_spent_today_format">Spent: %1$s</string>
+    <string name="widget_add_expense">+ Expense</string>
+    <string name="widget_loading">Loading DayWise…</string>
+</resources>
