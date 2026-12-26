@@ -1,5 +1,11 @@
 # DayWise
 
+![Platform](https://img.shields.io/badge/Platform-Android%20(API%2024%2B)-0F766E?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
+![Backend](https://img.shields.io/badge/Firebase-Cloud%20Firestore-FFCA28?logo=firebase&logoColor=black)
+![Languages](https://img.shields.io/badge/i18n-EN%20%7C%20AR%20(RTL)-0F766E)
+![License](https://img.shields.io/badge/License-MIT-blue.svg)
+
 **Track daily habits and expenses in one calm, modern Android app.**
 
 DayWise is a native Android application built with **Kotlin**, **Jetpack Compose**, and **Material Design 3**. It combines daily habit tracking, streak motivation, quick expense logging, monthly budget alerts, and visual analytics — backed by **Firebase Cloud Firestore** with offline caching and **Google Sign-In**.
@@ -127,6 +133,13 @@ To publish it on GitHub Pages:
 
 ---
 
+## Project Documentation
+
+- [Changelog](CHANGELOG.md)
+- [Contributing Guide](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security Policy](SECURITY.md)
+
 ## License
 
-This project is shared for learning and personal use. Customize or extend it to fit your workflow.
+Released under the [MIT License](LICENSE).

@@ -1,6 +1,6 @@
 {
   "name": "DayWise",
-  "description": "Offline daily habits and expenses tracker with streaks, calendar, budget alerts, charts, dark mode, and Arabic RTL support.",
+  "description": "Track daily habits, streaks, expenses, and monthly budgets with 80% alerts, analytics charts, a Glance home screen widget, dark mode, Arabic RTL, and Firebase cloud sync.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
