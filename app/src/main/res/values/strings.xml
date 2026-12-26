@@ -118,7 +118,7 @@
 
     <!-- Stats -->
     <string name="stats_title">Stats</string>
-    <string name="stats_subtitle">Insights from your local data</string>
+    <string name="stats_subtitle">Insights from your synced data</string>
     <string name="stats_period_7">7 Days</string>
     <string name="stats_period_30">30 Days</string>
     <string name="stats_habits_chart_title">Habit Completion</string>
@@ -150,14 +150,31 @@
     <string name="settings_monthly_budget">Monthly Budget</string>
     <string name="settings_budget_unset">Not set</string>
     <string name="settings_section_data">Privacy &amp; Data</string>
-    <string name="settings_offline_title">100% Offline Storage</string>
-    <string name="settings_offline_body">All habits, logs, and expenses stay strictly on your device. No account or cloud sync.</string>
+    <string name="settings_offline_title">Cloud Sync &amp; Offline Cache</string>
+    <string name="settings_offline_body">Your habits, logs, and expenses sync securely with your Google account and stay cached offline.</string>
     <string name="settings_reset_data">Reset all data</string>
-    <string name="settings_reset_body">Delete all habits, logs, and expenses from this device</string>
+    <string name="settings_reset_body">Delete all habits, logs, and expenses from your account</string>
     <string name="settings_reset_dialog_title">Reset all data?</string>
-    <string name="settings_reset_dialog_message">Every habit, completion log, and expense will be permanently deleted from this device. Your theme, language, and currency preferences will stay.</string>
+    <string name="settings_reset_dialog_message">Every habit, completion log, and expense will be permanently deleted from your synced account. Your theme, language, and currency preferences will stay.</string>
     <string name="settings_about_title">DayWise</string>
-    <string name="settings_about_version">Version 1.0 • Offline Edition</string>
+    <string name="settings_about_version">Version 1.0 • Cloud Sync Edition</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_signed_in_as">Signed in</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_sign_out_title">Sign out?</string>
+    <string name="settings_sign_out_message">Your data remains safely backed up in the cloud. Sign back in anytime with the same Google account.</string>
+
+    <!-- Authentication & Sync -->
+    <string name="auth_subtitle">Track daily habits and expenses seamlessly across your devices.</string>
+    <string name="auth_feature_habits">Daily habits, streaks, and monthly calendar</string>
+    <string name="auth_feature_expenses">Quick expense logging with 80% budget alerts</string>
+    <string name="auth_feature_sync">Private cloud backup with instant offline access</string>
+    <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_privacy_note">Your habits and expenses are private and linked only to your account.</string>
+    <string name="auth_error_generic">Could not sign in right now. Please check your connection and try again.</string>
+    <string name="sync_error_generic">Could not sync with the cloud. Changes may retry when back online.</string>
+    <string name="sync_error_save">Could not save your change. Please try again.</string>
 
     <!-- Currencies -->
     <string name="currency_egp">Egyptian Pound (EGP)</string>

@@ -1,0 +1,194 @@
+{
+  "databaseId": "ai-studio-android-daywise-fdfe154f-4ee5-415e-9bd6-acc5b593ed6a",
+  "entities": {
+    "Habit": {
+      "title": "Habit",
+      "description": "A user-defined daily habit to track streaks and completions.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Habit display name."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Optional cue or note."
+        },
+        "iconName": {
+          "type": "string",
+          "enum": [
+            "CHECK", "WATER", "RUN", "FITNESS", "BOOK", "JOURNAL",
+            "MEDITATE", "SLEEP", "SUN", "SAVINGS", "SPA", "STUDY", "MUSIC", "CALL"
+          ],
+          "description": "Habit icon identifier."
+        },
+        "targetDaysPerWeek": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7,
+          "description": "Weekly target completion count."
+        },
+        "createdAtDayKey": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Local calendar day key when the habit was created (yyyy-MM-dd)."
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "description": "Immutable server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "timestamp",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "userId", "title", "note", "iconName",
+        "targetDaysPerWeek", "createdAtDayKey", "createdAt", "updatedAt"
+      ]
+    },
+    "HabitLog": {
+      "title": "HabitLog",
+      "description": "A completion record for a habit on a specific local calendar day.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "habitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Associated habit document ID."
+        },
+        "dayKey": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Completion date in yyyy-MM-dd format."
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "description": "Server timestamp of completion."
+        }
+      },
+      "required": ["userId", "habitId", "dayKey", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "A single expense entry logged by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "amount": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000000,
+          "description": "Positive expense amount in the user's selected currency."
+        },
+        "categoryKey": {
+          "type": "string",
+          "enum": [
+            "FOOD", "TRANSPORT", "SHOPPING", "BILLS",
+            "HEALTH", "ENTERTAINMENT", "EDUCATION", "OTHER"
+          ],
+          "description": "Spending category key."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Optional note describing the expense."
+        },
+        "dayKey": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Expense date in yyyy-MM-dd format."
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "description": "Immutable server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "timestamp",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "userId", "amount", "categoryKey", "note",
+        "dayKey", "createdAt", "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Per-user DayWise preferences and monthly budget.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["system", "light", "dark"],
+          "description": "Preferred UI theme mode."
+        },
+        "currencyCode": {
+          "type": "string",
+          "enum": ["EGP", "USD", "EUR", "GBP", "SAR", "AED", "KWD"],
+          "description": "Preferred currency code (default EGP)."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "ar"],
+          "description": "Preferred UI language code."
+        },
+        "monthlyBudget": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000000,
+          "description": "Monthly spending budget (0 means unset)."
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "description": "Immutable server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "timestamp",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "userId", "themeMode", "currencyCode", "languageCode",
+        "monthlyBudget", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "User-owned habits."
+    },
+    "/users/{userId}/habit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/HabitLog" },
+      "description": "User-owned habit completion logs keyed by {habitId}_{dayKey}."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "User-owned expenses."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User-owned preferences document (settingId == 'preferences')."
+    }
+  }
+}

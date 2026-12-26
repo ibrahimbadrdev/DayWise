@@ -43,7 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.local.ExpenseEntity
+import com.example.domain.Expense
 import com.example.domain.CurrencyOption
 import com.example.domain.DateUtils
 import com.example.domain.ExpenseCategory
@@ -52,7 +52,7 @@ import com.example.domain.FormatUtils
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ExpenseEditorSheet(
-    existingExpense: ExpenseEntity?,
+    existingExpense: Expense?,
     initialDayKey: String,
     currency: CurrencyOption,
     languageCode: String,

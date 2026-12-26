@@ -62,7 +62,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.local.ExpenseEntity
+import com.example.domain.Expense
 import com.example.domain.DateUtils
 import com.example.domain.ExpenseCategory
 import com.example.domain.FormatUtils
@@ -80,7 +80,7 @@ import kotlin.math.roundToInt
 @Composable
 fun HomeScreen(
     uiState: DayWiseUiState,
-    onToggleHabit: (Long) -> Unit,
+    onToggleHabit: (String) -> Unit,
     onAddHabit: () -> Unit,
     onAddExpense: () -> Unit,
     onNavigateToHabits: () -> Unit,
@@ -581,7 +581,7 @@ private fun HomeHabitRowCard(
 
 @Composable
 private fun HomeExpenseRowCard(
-    expense: ExpenseEntity,
+    expense: Expense,
     formattedAmount: String,
     languageCode: String,
     onClick: () -> Unit,

@@ -39,9 +39,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.example.MainActivity
 import com.example.R
-import com.example.data.local.DayWiseDatabase
 import com.example.data.local.PreferencesRepository
-import com.example.domain.DateUtils
 import com.example.domain.FormatUtils
 import com.example.domain.ThemeMode
 import kotlinx.coroutines.Dispatchers
@@ -75,18 +73,14 @@ class DayWiseGlanceWidget : GlanceAppWidget() {
     }
 
     private suspend fun loadWidgetSnapshot(context: Context): WidgetSnapshot {
-        val db = DayWiseDatabase.getInstance(context.applicationContext)
-        val prefs = PreferencesRepository(context.applicationContext).userPreferences.first()
-        val habits = db.habitDao().observeAllHabits().first()
-        val logs = db.habitDao().observeAllLogs().first()
-        val expenses = db.expenseDao().observeAllExpenses().first()
+        val prefsRepo = PreferencesRepository(context.applicationContext)
+        val prefs = prefsRepo.userPreferences.first()
+        val summary = prefsRepo.readWidgetSummary()
 
-        val todayKey = DateUtils.todayKey()
-        val validHabitIds = habits.mapTo(mutableSetOf()) { it.id }
-        val completedToday = logs.count { it.dayKey == todayKey && it.habitId in validHabitIds }
-        val totalHabits = habits.size
+        val completedToday = summary.completedToday
+        val totalHabits = summary.totalHabits
         val progress = if (totalHabits > 0) (completedToday.toFloat() / totalHabits).coerceIn(0f, 1f) else 0f
-        val spentToday = expenses.filter { it.dayKey == todayKey }.sumOf { it.amount }
+        val spentToday = summary.spentToday
 
         val systemNight = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES

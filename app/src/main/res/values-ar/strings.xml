@@ -118,7 +118,7 @@
 
     <!-- Stats -->
     <string name="stats_title">الإحصائيات</string>
-    <string name="stats_subtitle">تحليلات من بياناتك المحلية</string>
+    <string name="stats_subtitle">تحليلات من بياناتك المتزامنة</string>
     <string name="stats_period_7">7 أيام</string>
     <string name="stats_period_30">30 يوماً</string>
     <string name="stats_habits_chart_title">إنجاز العادات</string>
@@ -150,14 +150,31 @@
     <string name="settings_monthly_budget">الميزانية الشهرية</string>
     <string name="settings_budget_unset">غير محددة</string>
     <string name="settings_section_data">الخصوصية والبيانات</string>
-    <string name="settings_offline_title">تخزين محلي 100%</string>
-    <string name="settings_offline_body">جميع عاداتك وسجلاتك ومصاريفك محفوظة على جهازك فقط. بدون حساب أو مزامنة سحابية.</string>
+    <string name="settings_offline_title">مزامنة سحابية وحفظ محلي</string>
+    <string name="settings_offline_body">تتم مزامنة عاداتك وسجلاتك ومصاريفك بأمان مع حساب Google الخاص بك وتبقى متاحة دون اتصال.</string>
     <string name="settings_reset_data">مسح جميع البيانات</string>
-    <string name="settings_reset_body">حذف كل العادات والسجلات والمصاريف من هذا الجهاز</string>
+    <string name="settings_reset_body">حذف كل العادات والسجلات والمصاريف من حسابك</string>
     <string name="settings_reset_dialog_title">مسح جميع البيانات؟</string>
-    <string name="settings_reset_dialog_message">سيتم حذف جميع العادات وسجلات الإنجاز والمصاريف نهائياً من هذا الجهاز. ستبقى إعدادات المظهر واللغة والعملة كما هي.</string>
+    <string name="settings_reset_dialog_message">سيتم حذف جميع العادات وسجلات الإنجاز والمصاريف نهائياً من حسابك المتزامن. ستبقى إعدادات المظهر واللغة والعملة كما هي.</string>
     <string name="settings_about_title">DayWise</string>
-    <string name="settings_about_version">الإصدار 1.0 • نسخة دون اتصال</string>
+    <string name="settings_about_version">الإصدار 1.0 • نسخة المزامنة السحابية</string>
+    <string name="settings_section_account">الحساب</string>
+    <string name="settings_signed_in_as">تم تسجيل الدخول</string>
+    <string name="settings_sign_out">تسجيل الخروج</string>
+    <string name="settings_sign_out_title">تسجيل الخروج؟</string>
+    <string name="settings_sign_out_message">تبقى بياناتك محفوظة بأمان في السحابة. يمكنك تسجيل الدخول في أي وقت بنفس حساب Google.</string>
+
+    <!-- Authentication & Sync -->
+    <string name="auth_subtitle">تابع عاداتك اليومية ومصاريفك بسلاسة عبر جميع أجهزتك.</string>
+    <string name="auth_feature_habits">عادات يومية وسلاسل إنجاز وتقويم شهري</string>
+    <string name="auth_feature_expenses">تسجيل سريع للمصاريف مع تنبيه عند 80% من الميزانية</string>
+    <string name="auth_feature_sync">نسخ احتياطي سحابي خاص مع وصول فوري دون اتصال</string>
+    <string name="auth_continue_google">المتابعة باستخدام Google</string>
+    <string name="auth_signing_in">جارٍ تسجيل الدخول…</string>
+    <string name="auth_privacy_note">عاداتك ومصاريفك خاصة ومرتبطة بحسابك فقط.</string>
+    <string name="auth_error_generic">تعذر تسجيل الدخول حالياً. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="sync_error_generic">تعذرت المزامنة مع السحابة. ستُحفظ التغييرات عند عودة الاتصال.</string>
+    <string name="sync_error_save">تعذر حفظ التغيير. يرجى المحاولة مرة أخرى.</string>
 
     <!-- Currencies -->
     <string name="currency_egp">الجنيه المصري (EGP)</string>

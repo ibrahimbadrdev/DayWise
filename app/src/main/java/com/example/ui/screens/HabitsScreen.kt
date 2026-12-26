@@ -63,7 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.local.HabitEntity
+import com.example.domain.Habit
 import com.example.domain.CalendarDayCell
 import com.example.domain.DateUtils
 import com.example.domain.HabitIcon
@@ -79,10 +79,10 @@ fun HabitsScreen(
     uiState: DayWiseUiState,
     onSelectDay: (String) -> Unit,
     onShiftMonth: (Int) -> Unit,
-    onToggleHabit: (Long, String) -> Unit,
+    onToggleHabit: (String, String) -> Unit,
     onAddHabit: () -> Unit,
-    onEditHabit: (HabitEntity) -> Unit,
-    onDeleteHabit: (HabitEntity) -> Unit,
+    onEditHabit: (Habit) -> Unit,
+    onDeleteHabit: (Habit) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val lang = uiState.preferences.language.code

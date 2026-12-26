@@ -44,13 +44,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.local.HabitEntity
+import com.example.domain.Habit
 import com.example.domain.HabitIcon
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HabitEditorSheet(
-    existingHabit: HabitEntity?,
+    existingHabit: Habit?,
     onSave: (title: String, note: String, iconName: String, targetDaysPerWeek: Int) -> Unit,
     onDismiss: () -> Unit
 ) {

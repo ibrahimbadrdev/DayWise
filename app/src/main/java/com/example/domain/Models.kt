@@ -27,8 +27,6 @@ import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.R
-import com.example.data.local.ExpenseEntity
-import com.example.data.local.HabitEntity
 
 enum class ThemeMode(val key: String, @StringRes val labelRes: Int) {
     SYSTEM("system", R.string.settings_theme_system),
@@ -114,6 +112,38 @@ enum class StatsPeriod(val days: Int, @StringRes val labelRes: Int) {
 }
 
 @Immutable
+data class Habit(
+    val id: String = "",
+    val userId: String = "",
+    val title: String = "",
+    val note: String = "",
+    val iconName: String = "CHECK",
+    val targetDaysPerWeek: Int = 7,
+    val createdAtDayKey: String = "",
+    val createdAtMillis: Long = 0L
+)
+
+@Immutable
+data class HabitLog(
+    val id: String = "",
+    val userId: String = "",
+    val habitId: String = "",
+    val dayKey: String = "",
+    val createdAtMillis: Long = 0L
+)
+
+@Immutable
+data class Expense(
+    val id: String = "",
+    val userId: String = "",
+    val amount: Double = 0.0,
+    val categoryKey: String = "OTHER",
+    val note: String = "",
+    val dayKey: String = "",
+    val timestampMillis: Long = 0L
+)
+
+@Immutable
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val currency: CurrencyOption = CurrencyOption.EGP,
@@ -123,7 +153,7 @@ data class UserPreferences(
 
 @Immutable
 data class HabitWithStats(
-    val habit: HabitEntity,
+    val habit: Habit,
     val isCompletedOnSelectedDay: Boolean,
     val isCompletedToday: Boolean,
     val currentStreak: Int,
@@ -135,7 +165,7 @@ data class HabitWithStats(
 data class DayExpenseGroup(
     val dayKey: String,
     val totalAmount: Double,
-    val expenses: List<ExpenseEntity>
+    val expenses: List<Expense>
 )
 
 @Immutable

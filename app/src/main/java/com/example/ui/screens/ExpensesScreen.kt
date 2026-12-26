@@ -57,7 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.data.local.ExpenseEntity
+import com.example.domain.Expense
 import com.example.domain.CurrencyOption
 import com.example.domain.DateUtils
 import com.example.domain.ExpenseCategory
@@ -75,8 +75,8 @@ fun ExpensesScreen(
     uiState: DayWiseUiState,
     onShiftMonth: (Int) -> Unit,
     onAddExpense: () -> Unit,
-    onEditExpense: (ExpenseEntity) -> Unit,
-    onDeleteExpense: (ExpenseEntity) -> Unit,
+    onEditExpense: (Expense) -> Unit,
+    onDeleteExpense: (Expense) -> Unit,
     onEditBudget: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -405,7 +405,7 @@ private fun MonthlyBudgetCard(
 
 @Composable
 private fun ExpenseItemCard(
-    expense: ExpenseEntity,
+    expense: Expense,
     currency: CurrencyOption,
     languageCode: String,
     onEdit: () -> Unit,

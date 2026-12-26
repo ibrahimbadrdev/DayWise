@@ -34,6 +34,8 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,9 +55,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.R
-import com.example.data.local.ExpenseEntity
-import com.example.data.local.HabitEntity
+import com.example.domain.Expense
 import com.example.domain.FormatUtils
+import com.example.domain.Habit
 import com.example.ui.components.BudgetEditDialog
 import com.example.ui.components.ConfirmDeleteDialog
 import com.example.ui.components.ExpenseEditorSheet
@@ -83,23 +85,39 @@ enum class DayWiseDestination(
 fun DayWiseApp(
     uiState: DayWiseUiState,
     viewModel: DayWiseViewModel,
+    userDisplayName: String?,
+    userEmail: String?,
+    onSignOut: () -> Unit,
     openQuickAddExpense: Boolean = false,
     onConsumeQuickAddExpense: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: DayWiseDestination.HOME.route
+    val snackbarHostState = remember { SnackbarHostState() }
+    val syncErrorText = stringResource(R.string.sync_error_generic)
+    val saveErrorText = stringResource(R.string.sync_error_save)
 
     // Shared modal state across screens
     var showHabitSheet by remember { mutableStateOf(false) }
-    var editingHabit by remember { mutableStateOf<HabitEntity?>(null) }
-    var deletingHabit by remember { mutableStateOf<HabitEntity?>(null) }
+    var editingHabit by remember { mutableStateOf<Habit?>(null) }
+    var deletingHabit by remember { mutableStateOf<Habit?>(null) }
 
     var showExpenseSheet by remember { mutableStateOf(false) }
-    var editingExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
-    var deletingExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
+    var editingExpense by remember { mutableStateOf<Expense?>(null) }
+    var deletingExpense by remember { mutableStateOf<Expense?>(null) }
 
     var showBudgetDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.hasSyncError, uiState.hasSaveError) {
+        if (uiState.hasSaveError) {
+            snackbarHostState.showSnackbar(saveErrorText)
+            viewModel.dismissErrors()
+        } else if (uiState.hasSyncError) {
+            snackbarHostState.showSnackbar(syncErrorText)
+            viewModel.dismissErrors()
+        }
+    }
 
     fun navigateTo(destination: DayWiseDestination) {
         navController.navigate(destination.route) {
@@ -127,6 +145,7 @@ fun DayWiseApp(
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 if (!useRail) {
                     NavigationBar(
@@ -298,11 +317,14 @@ fun DayWiseApp(
                     composable(DayWiseDestination.SETTINGS.route) {
                         SettingsScreen(
                             uiState = uiState,
+                            userDisplayName = userDisplayName,
+                            userEmail = userEmail,
                             onSelectTheme = viewModel::setThemeMode,
                             onSelectLanguage = viewModel::setLanguage,
                             onSelectCurrency = viewModel::setCurrency,
                             onEditBudget = { showBudgetDialog = true },
-                            onResetAllData = viewModel::resetAllData
+                            onResetAllData = viewModel::resetAllData,
+                            onSignOut = onSignOut
                         )
                     }
                 }

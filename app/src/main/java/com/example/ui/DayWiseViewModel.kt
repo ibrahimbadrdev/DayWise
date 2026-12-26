@@ -4,10 +4,9 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.data.local.ExpenseEntity
-import com.example.data.local.HabitEntity
-import com.example.data.local.HabitLogEntity
-import com.example.data.repository.DayWiseRepository
+import com.example.data.remote.DayWiseFirestoreRepository
+import com.example.data.remote.OperationType
+import com.example.data.remote.logFirestoreError
 import com.example.domain.AppLanguage
 import com.example.domain.CalendarDayCell
 import com.example.domain.CategoryTotal
@@ -15,18 +14,25 @@ import com.example.domain.CurrencyOption
 import com.example.domain.DateUtils
 import com.example.domain.DayCompletionPoint
 import com.example.domain.DayExpenseGroup
+import com.example.domain.Expense
 import com.example.domain.ExpenseCategory
+import com.example.domain.Habit
+import com.example.domain.HabitLog
 import com.example.domain.HabitWithStats
 import com.example.domain.StatsPeriod
 import com.example.domain.ThemeMode
 import com.example.domain.UserPreferences
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -40,6 +46,10 @@ data class DayWiseUiState(
     val selectedExpenseMonthKey: String = DateUtils.currentMonthKey(),
     val statsPeriod: StatsPeriod = StatsPeriod.WEEK,
 
+    // Sync & error state
+    val hasSyncError: Boolean = false,
+    val hasSaveError: Boolean = false,
+
     // Habits
     val habits: List<HabitWithStats> = emptyList(),
     val todayCompletedCount: Int = 0,
@@ -50,7 +60,7 @@ data class DayWiseUiState(
     val calendarCells: List<CalendarDayCell> = emptyList(),
 
     // Expenses
-    val todayExpenses: List<ExpenseEntity> = emptyList(),
+    val todayExpenses: List<Expense> = emptyList(),
     val todaySpent: Double = 0.0,
     val monthExpensesGrouped: List<DayExpenseGroup> = emptyList(),
     val currentMonthSpent: Double = 0.0,
@@ -73,32 +83,111 @@ private data class SelectionState(
 )
 
 class DayWiseViewModel(
-    private val repository: DayWiseRepository
+    private val userId: String,
+    private val repository: DayWiseFirestoreRepository,
+    initialPreferences: UserPreferences = UserPreferences()
 ) : ViewModel() {
 
     private val selection = MutableStateFlow(SelectionState())
+    private val hasSyncError = MutableStateFlow(false)
+    private val hasSaveError = MutableStateFlow(false)
 
-    val uiState: StateFlow<DayWiseUiState> = combine(
-        repository.habits,
-        repository.habitLogs,
-        repository.expenses,
-        repository.userPreferences,
+    private fun <T> FlowWithErrorHandling(
+        path: String,
+        flow: kotlinx.coroutines.flow.Flow<T>,
+        fallback: T
+    ): kotlinx.coroutines.flow.Flow<T> = flow
+        .catch { error ->
+            val firestoreError = generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError != null) {
+                logFirestoreError(firestoreError, OperationType.LIST, path)
+                hasSyncError.value = true
+                emit(fallback)
+            } else if (error is CancellationException) {
+                throw error
+            } else {
+                logFirestoreError(error, OperationType.LIST, path)
+                hasSyncError.value = true
+                emit(fallback)
+            }
+        }
+
+    private val habitsFlow = FlowWithErrorHandling(
+        path = "users/$userId/habits",
+        flow = repository.observeHabits(userId),
+        fallback = emptyList()
+    )
+
+    private val habitLogsFlow = FlowWithErrorHandling(
+        path = "users/$userId/habit_logs",
+        flow = repository.observeHabitLogs(userId),
+        fallback = emptyList()
+    )
+
+    private val expensesFlow = FlowWithErrorHandling(
+        path = "users/$userId/expenses",
+        flow = repository.observeExpenses(userId),
+        fallback = emptyList()
+    )
+
+    private val cloudPrefsFlow = FlowWithErrorHandling<UserPreferences?>(
+        path = "users/$userId/settings/preferences",
+        flow = repository.observePreferences(userId),
+        fallback = null
+    )
+        .onEach { remotePrefs ->
+            if (remotePrefs != null) {
+                repository.ensureLocalPreferencesMirrored(remotePrefs)
+            }
+        }
+
+    private val dataFlow = combine(
+        habitsFlow,
+        habitLogsFlow,
+        expensesFlow,
+        cloudPrefsFlow,
         selection
-    ) { habits, logs, expenses, prefs, sel ->
+    ) { habits, logs, expenses, remotePrefs, sel ->
+        val prefs = remotePrefs ?: initialPreferences
         buildUiState(habits, logs, expenses, prefs, sel)
     }
         .flowOn(Dispatchers.Default)
         .distinctUntilChanged()
+        .onEach { state ->
+            repository.syncWidgetSummary(
+                dayKey = state.todayKey,
+                completedToday = state.todayCompletedCount,
+                totalHabits = state.todayTotalHabits,
+                spentToday = state.todaySpent
+            )
+        }
+
+    val uiState: StateFlow<DayWiseUiState> = combine(
+        dataFlow,
+        hasSyncError,
+        hasSaveError
+    ) { state, syncErr, saveErr ->
+        state.copy(
+            hasSyncError = syncErr,
+            hasSaveError = saveErr
+        )
+    }
+        .distinctUntilChanged()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = DayWiseUiState(isReady = false)
+            initialValue = DayWiseUiState(
+                isReady = false,
+                preferences = initialPreferences
+            )
         )
 
     private fun buildUiState(
-        habits: List<HabitEntity>,
-        logs: List<HabitLogEntity>,
-        expenses: List<ExpenseEntity>,
+        habits: List<Habit>,
+        logs: List<HabitLog>,
+        expenses: List<Expense>,
         prefs: UserPreferences,
         sel: SelectionState
     ): DayWiseUiState {
@@ -106,8 +195,7 @@ class DayWiseViewModel(
         val currentMonthKey = DateUtils.currentMonthKey()
         val lang = prefs.language.code
 
-        // Group logs by habitId and by dayKey
-        val daysByHabit: Map<Long, Set<String>> = logs
+        val daysByHabit: Map<String, Set<String>> = logs
             .groupBy { it.habitId }
             .mapValues { (_, items) -> items.mapTo(mutableSetOf()) { it.dayKey } }
 
@@ -143,7 +231,6 @@ class DayWiseViewModel(
             completionsByDay = completionsByDay
         )
 
-        // Expenses computations
         val todayExpenses = expenses.filter { it.dayKey == todayKey }
         val todaySpent = todayExpenses.sumOf { it.amount }
 
@@ -172,7 +259,6 @@ class DayWiseViewModel(
             0f
         }
 
-        // Stats computations
         val periodDays = DateUtils.lastNDays(sel.statsPeriod.days, todayKey)
         val periodDaysSet = periodDays.toSet()
 
@@ -182,7 +268,6 @@ class DayWiseViewModel(
             val label = if (sel.statsPeriod == StatsPeriod.WEEK) {
                 DateUtils.formatDayOfWeekShort(dayKey, lang)
             } else {
-                // Show sparse day labels on 30-day chart so axis never crowds
                 if (idx % 5 == 0 || idx == periodDays.lastIndex) {
                     dayKey.substring(8, 10).toIntOrNull()?.toString().orEmpty()
                 } else {
@@ -248,6 +333,11 @@ class DayWiseViewModel(
         )
     }
 
+    fun dismissErrors() {
+        hasSyncError.value = false
+        hasSaveError.value = false
+    }
+
     // Selection actions
     fun selectHabitDay(dayKey: String) {
         val monthKey = DateUtils.monthKeyFromDayKey(dayKey)
@@ -272,23 +362,27 @@ class DayWiseViewModel(
     }
 
     // Habit mutations
-    fun toggleHabit(habitId: Long, dayKey: String) {
+    fun toggleHabit(habitId: String, dayKey: String) {
+        val currentlyCompleted = uiState.value.habits
+            .find { it.habit.id == habitId }
+            ?.completedDaysSet
+            ?.contains(dayKey) == true
         viewModelScope.launch {
-            repository.toggleHabitCompletion(habitId, dayKey)
+            val result = repository.toggleHabitCompletion(habitId, dayKey, currentlyCompleted)
+            if (result.isFailure) hasSaveError.value = true
         }
     }
 
     fun saveHabit(
-        existing: HabitEntity?,
+        existing: Habit?,
         title: String,
         note: String,
         iconName: String,
         targetDaysPerWeek: Int
     ) {
         viewModelScope.launch {
-            if (existing == null) {
-                repository.saveHabit(
-                    id = null,
+            val result = if (existing == null) {
+                repository.createHabit(
                     title = title,
                     note = note,
                     iconName = iconName,
@@ -296,7 +390,7 @@ class DayWiseViewModel(
                     todayKey = DateUtils.todayKey()
                 )
             } else {
-                repository.updateHabitPreservingCreatedDate(
+                repository.updateHabit(
                     existing = existing,
                     title = title,
                     note = note,
@@ -304,74 +398,97 @@ class DayWiseViewModel(
                     targetDaysPerWeek = targetDaysPerWeek
                 )
             }
+            if (result.isFailure) hasSaveError.value = true
         }
     }
 
-    fun deleteHabit(habit: HabitEntity) {
+    fun deleteHabit(habit: Habit) {
         viewModelScope.launch {
-            repository.deleteHabit(habit)
+            val result = repository.deleteHabit(habit)
+            if (result.isFailure) hasSaveError.value = true
         }
     }
 
     // Expense mutations
     fun saveExpense(
-        existing: ExpenseEntity?,
+        existing: Expense?,
         amount: Double,
         categoryKey: String,
         note: String,
         dayKey: String
     ) {
         viewModelScope.launch {
-            repository.saveExpense(
+            val result = repository.saveExpense(
                 existing = existing,
                 amount = amount,
                 categoryKey = categoryKey,
                 note = note,
                 dayKey = dayKey
             )
-            // Jump expense list to the month of the saved expense so the user immediately sees it
-            val targetMonth = DateUtils.monthKeyFromDayKey(dayKey)
-            if (selection.value.selectedExpenseMonthKey != targetMonth) {
-                selection.value = selection.value.copy(selectedExpenseMonthKey = targetMonth)
+            if (result.isFailure) {
+                hasSaveError.value = true
+            } else {
+                val targetMonth = DateUtils.monthKeyFromDayKey(dayKey)
+                if (selection.value.selectedExpenseMonthKey != targetMonth) {
+                    selection.value = selection.value.copy(selectedExpenseMonthKey = targetMonth)
+                }
             }
         }
     }
 
-    fun deleteExpense(expense: ExpenseEntity) {
+    fun deleteExpense(expense: Expense) {
         viewModelScope.launch {
-            repository.deleteExpense(expense)
+            val result = repository.deleteExpense(expense)
+            if (result.isFailure) hasSaveError.value = true
         }
     }
 
     // Settings mutations
     fun setThemeMode(mode: ThemeMode) {
-        viewModelScope.launch { repository.setThemeMode(mode) }
+        viewModelScope.launch {
+            val result = repository.updatePreferences(uiState.value.preferences, themeMode = mode)
+            if (result.isFailure) hasSaveError.value = true
+        }
     }
 
     fun setLanguage(language: AppLanguage) {
-        viewModelScope.launch { repository.setLanguage(language) }
+        viewModelScope.launch {
+            val result = repository.updatePreferences(uiState.value.preferences, language = language)
+            if (result.isFailure) hasSaveError.value = true
+        }
     }
 
     fun setCurrency(currency: CurrencyOption) {
-        viewModelScope.launch { repository.setCurrency(currency) }
+        viewModelScope.launch {
+            val result = repository.updatePreferences(uiState.value.preferences, currency = currency)
+            if (result.isFailure) hasSaveError.value = true
+        }
     }
 
     fun setMonthlyBudget(amount: Double) {
-        viewModelScope.launch { repository.setMonthlyBudget(amount) }
+        viewModelScope.launch {
+            val result = repository.updatePreferences(uiState.value.preferences, monthlyBudget = amount)
+            if (result.isFailure) hasSaveError.value = true
+        }
     }
 
     fun resetAllData() {
-        viewModelScope.launch { repository.resetAllData() }
+        viewModelScope.launch {
+            val result = repository.resetAllData()
+            if (result.isFailure) hasSaveError.value = true
+        }
     }
 }
 
 class DayWiseViewModelFactory(
-    private val repository: DayWiseRepository
+    private val userId: String,
+    private val repository: DayWiseFirestoreRepository,
+    private val initialPreferences: UserPreferences
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(DayWiseViewModel::class.java)) {
-            return DayWiseViewModel(repository) as T
+            return DayWiseViewModel(userId, repository, initialPreferences) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }
