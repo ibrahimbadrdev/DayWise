@@ -2,20 +2,20 @@ package com.example.domain
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DirectionsBus
-import androidx.compose.material.icons.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.LocalHospital
 import androidx.compose.material.icons.outlined.LocalPhone
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.School
@@ -74,7 +74,7 @@ enum class ExpenseCategory(
     FOOD("FOOD", R.string.cat_food, Icons.Outlined.Restaurant),
     TRANSPORT("TRANSPORT", R.string.cat_transport, Icons.Outlined.DirectionsBus),
     SHOPPING("SHOPPING", R.string.cat_shopping, Icons.Outlined.ShoppingBag),
-    BILLS("BILLS", R.string.cat_bills, Icons.Outlined.ReceiptLong),
+    BILLS("BILLS", R.string.cat_bills, Icons.AutoMirrored.Outlined.ReceiptLong),
     HEALTH("HEALTH", R.string.cat_health, Icons.Outlined.LocalHospital),
     ENTERTAINMENT("ENTERTAINMENT", R.string.cat_entertainment, Icons.Outlined.Movie),
     EDUCATION("EDUCATION", R.string.cat_education, Icons.Outlined.School),
@@ -88,9 +88,9 @@ enum class ExpenseCategory(
 enum class HabitIcon(val key: String, val icon: ImageVector) {
     CHECK("CHECK", Icons.Outlined.CheckCircle),
     WATER("WATER", Icons.Outlined.WaterDrop),
-    RUN("RUN", Icons.Outlined.DirectionsRun),
+    RUN("RUN", Icons.AutoMirrored.Outlined.DirectionsRun),
     FITNESS("FITNESS", Icons.Outlined.FitnessCenter),
-    BOOK("BOOK", Icons.Outlined.MenuBook),
+    BOOK("BOOK", Icons.AutoMirrored.Outlined.MenuBook),
     JOURNAL("JOURNAL", Icons.Outlined.EditNote),
     MEDITATE("MEDITATE", Icons.Outlined.SelfImprovement),
     SLEEP("SLEEP", Icons.Outlined.Bedtime),

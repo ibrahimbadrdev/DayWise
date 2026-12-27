@@ -91,7 +91,7 @@ class DayWiseGlanceWidget : GlanceAppWidget() {
         }
 
         val lang = prefs.language.code
-        val locale = Locale(lang)
+        val locale = Locale.forLanguageTag(lang)
         val localizedConfig = Configuration(context.resources.configuration).apply {
             setLocale(locale)
             setLayoutDirection(locale)

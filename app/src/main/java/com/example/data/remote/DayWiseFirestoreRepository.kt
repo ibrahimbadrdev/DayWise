@@ -369,7 +369,7 @@ class DayWiseFirestoreRepository(
         val docRef = if (isCreate) {
             expensesCollection(uid).document()
         } else {
-            expensesCollection(uid).document(existing!!.id)
+            expensesCollection(uid).document(existing.id)
         }
         val path = docRef.path
 
