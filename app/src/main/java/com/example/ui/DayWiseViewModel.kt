@@ -41,6 +41,7 @@ data class DayWiseUiState(
     val isReady: Boolean = false,
     val preferences: UserPreferences = UserPreferences(),
     val todayKey: String = DateUtils.todayKey(),
+    val yesterdayKey: String = DateUtils.shiftDay(DateUtils.todayKey(), -1),
     val selectedHabitDayKey: String = DateUtils.todayKey(),
     val selectedHabitMonthKey: String = DateUtils.currentMonthKey(),
     val selectedExpenseMonthKey: String = DateUtils.currentMonthKey(),
@@ -53,6 +54,7 @@ data class DayWiseUiState(
     // Habits
     val habits: List<HabitWithStats> = emptyList(),
     val todayCompletedCount: Int = 0,
+    val doneOnSelectedDayCount: Int = 0,
     val todayTotalHabits: Int = 0,
     val todayProgress: Float = 0f,
     val bestOverallStreak: Int = 0,
@@ -61,6 +63,7 @@ data class DayWiseUiState(
 
     // Expenses
     val todayExpenses: List<Expense> = emptyList(),
+    val todayExpensesPreview: List<Expense> = emptyList(),
     val todaySpent: Double = 0.0,
     val monthExpensesGrouped: List<DayExpenseGroup> = emptyList(),
     val currentMonthSpent: Double = 0.0,
@@ -143,6 +146,15 @@ class DayWiseViewModel(
             }
         }
 
+    private data class WidgetSummaryKey(
+        val dayKey: String,
+        val completedToday: Int,
+        val totalHabits: Int,
+        val spentToday: Double
+    )
+
+    private var lastSyncedWidgetSummary: WidgetSummaryKey? = null
+
     private val dataFlow = combine(
         habitsFlow,
         habitLogsFlow,
@@ -156,12 +168,21 @@ class DayWiseViewModel(
         .flowOn(Dispatchers.Default)
         .distinctUntilChanged()
         .onEach { state ->
-            repository.syncWidgetSummary(
+            val key = WidgetSummaryKey(
                 dayKey = state.todayKey,
                 completedToday = state.todayCompletedCount,
                 totalHabits = state.todayTotalHabits,
                 spentToday = state.todaySpent
             )
+            if (key != lastSyncedWidgetSummary) {
+                lastSyncedWidgetSummary = key
+                repository.syncWidgetSummary(
+                    dayKey = key.dayKey,
+                    completedToday = key.completedToday,
+                    totalHabits = key.totalHabits,
+                    spentToday = key.spentToday
+                )
+            }
         }
 
     val uiState: StateFlow<DayWiseUiState> = combine(
@@ -219,9 +240,11 @@ class DayWiseViewModel(
 
         val todayTotal = habitsWithStats.size
         val todayDone = habitsWithStats.count { it.isCompletedToday }
+        val doneOnSelectedDay = habitsWithStats.count { it.isCompletedOnSelectedDay }
         val todayProgress = if (todayTotal > 0) todayDone.toFloat() / todayTotal else 0f
         val bestOverallStreak = habitsWithStats.maxOfOrNull { it.bestStreak } ?: 0
         val activeStreaksCount = habitsWithStats.count { it.currentStreak > 0 }
+        val yesterdayKey = DateUtils.shiftDay(todayKey, -1)
 
         val calendarCells = DateUtils.buildMonthCalendar(
             monthKey = sel.selectedHabitMonthKey,
@@ -232,6 +255,7 @@ class DayWiseViewModel(
         )
 
         val todayExpenses = expenses.filter { it.dayKey == todayKey }
+        val todayExpensesPreview = todayExpenses.take(5)
         val todaySpent = todayExpenses.sumOf { it.amount }
 
         val currentMonthSpent = expenses
@@ -308,18 +332,21 @@ class DayWiseViewModel(
             isReady = true,
             preferences = prefs,
             todayKey = todayKey,
+            yesterdayKey = yesterdayKey,
             selectedHabitDayKey = sel.selectedHabitDayKey,
             selectedHabitMonthKey = sel.selectedHabitMonthKey,
             selectedExpenseMonthKey = sel.selectedExpenseMonthKey,
             statsPeriod = sel.statsPeriod,
             habits = habitsWithStats,
             todayCompletedCount = todayDone,
+            doneOnSelectedDayCount = doneOnSelectedDay,
             todayTotalHabits = todayTotal,
             todayProgress = todayProgress,
             bestOverallStreak = bestOverallStreak,
             activeStreaksCount = activeStreaksCount,
             calendarCells = calendarCells,
             todayExpenses = todayExpenses,
+            todayExpensesPreview = todayExpensesPreview,
             todaySpent = todaySpent,
             monthExpensesGrouped = monthExpensesGrouped,
             currentMonthSpent = currentMonthSpent,

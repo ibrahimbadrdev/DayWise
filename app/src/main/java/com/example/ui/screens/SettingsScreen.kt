@@ -1,7 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,6 +58,7 @@ import com.example.domain.ThemeMode
 import com.example.ui.DayWiseUiState
 import com.example.ui.components.ConfirmDeleteDialog
 import com.example.ui.components.DayWiseCard
+import com.example.ui.components.LocalBottomBarInset
 
 @Composable
 fun SettingsScreen(
@@ -79,6 +78,8 @@ fun SettingsScreen(
     var showResetDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
 
+    val bottomInset = LocalBottomBarInset.current
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -88,10 +89,10 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
                 .testTag("settings_list"),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = bottomInset + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
+            item(key = "settings_header") {
                 Column(modifier = Modifier.padding(top = 4.dp)) {
                     Text(
                         text = stringResource(R.string.settings_title),
@@ -108,7 +109,7 @@ fun SettingsScreen(
             }
 
             // Account card
-            item {
+            item(key = "settings_account") {
                 SettingsSectionTitle(stringResource(R.string.settings_section_account))
                 Spacer(modifier = Modifier.height(8.dp))
                 DayWiseCard(contentPadding = 16.dp) {
@@ -163,7 +164,7 @@ fun SettingsScreen(
             }
 
             // Appearance (Theme)
-            item {
+            item(key = "settings_appearance") {
                 SettingsSectionTitle(stringResource(R.string.settings_section_appearance))
                 Spacer(modifier = Modifier.height(8.dp))
                 DayWiseCard(contentPadding = 16.dp) {
@@ -184,15 +185,11 @@ fun SettingsScreen(
                                 ThemeMode.LIGHT -> Icons.Outlined.LightMode
                                 ThemeMode.DARK -> Icons.Outlined.DarkMode
                             }
-                            val pillColor by animateColorAsState(
-                                targetValue = if (selected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant
-                                },
-                                animationSpec = tween(180),
-                                label = "theme_pill_${mode.key}"
-                            )
+                            val pillColor = if (selected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            }
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)
@@ -231,7 +228,7 @@ fun SettingsScreen(
             }
 
             // Language & Currency
-            item {
+            item(key = "settings_localization") {
                 SettingsSectionTitle(stringResource(R.string.settings_section_localization))
                 Spacer(modifier = Modifier.height(8.dp))
                 DayWiseCard(contentPadding = 16.dp) {
@@ -256,15 +253,11 @@ fun SettingsScreen(
                     ) {
                         AppLanguage.entries.forEach { lang ->
                             val selected = prefs.language == lang
-                            val langBg by animateColorAsState(
-                                targetValue = if (selected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant
-                                },
-                                animationSpec = tween(180),
-                                label = "lang_pill_${lang.code}"
-                            )
+                            val langBg = if (selected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            }
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)
@@ -346,7 +339,7 @@ fun SettingsScreen(
             }
 
             // Budget Shortcut
-            item {
+            item(key = "settings_budget") {
                 SettingsSectionTitle(stringResource(R.string.settings_section_budget))
                 Spacer(modifier = Modifier.height(8.dp))
                 DayWiseCard(
@@ -381,10 +374,13 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            val budgetDisplay = if (prefs.monthlyBudget > 0.0) {
-                                FormatUtils.formatAmount(prefs.monthlyBudget, prefs.currency, prefs.language.code)
-                            } else {
-                                stringResource(R.string.settings_budget_unset)
+                            val unsetLabel = stringResource(R.string.settings_budget_unset)
+                            val budgetDisplay = remember(prefs.monthlyBudget, prefs.currency, prefs.language.code, unsetLabel) {
+                                if (prefs.monthlyBudget > 0.0) {
+                                    FormatUtils.formatAmount(prefs.monthlyBudget, prefs.currency, prefs.language.code)
+                                } else {
+                                    unsetLabel
+                                }
                             }
                             Text(
                                 text = budgetDisplay,
@@ -402,7 +398,7 @@ fun SettingsScreen(
             }
 
             // Offline Privacy & Data
-            item {
+            item(key = "settings_data") {
                 SettingsSectionTitle(stringResource(R.string.settings_section_data))
                 Spacer(modifier = Modifier.height(8.dp))
                 DayWiseCard(contentPadding = 16.dp) {
@@ -474,7 +470,7 @@ fun SettingsScreen(
             }
 
             // App footer
-            item {
+            item(key = "settings_footer") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()

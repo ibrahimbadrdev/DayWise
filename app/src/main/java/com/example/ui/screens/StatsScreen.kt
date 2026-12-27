@@ -1,10 +1,7 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -60,8 +57,11 @@ import com.example.domain.StatsPeriod
 import com.example.ui.DayWiseUiState
 import com.example.ui.components.DayWiseCard
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.LocalBottomBarInset
 import com.example.ui.theme.DayWiseThemeExtras
 import kotlin.math.roundToInt
+
+private val CHART_GRID_FRACTIONS = floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f)
 
 @Composable
 fun StatsScreen(
@@ -71,6 +71,7 @@ fun StatsScreen(
 ) {
     val lang = uiState.preferences.language.code
     val currency = uiState.preferences.currency
+    val bottomInset = LocalBottomBarInset.current
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -81,10 +82,10 @@ fun StatsScreen(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
                 .testTag("stats_list"),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = bottomInset + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
+            item(key = "stats_header") {
                 Column(modifier = Modifier.padding(top = 4.dp)) {
                     Text(
                         text = stringResource(R.string.stats_title),
@@ -101,7 +102,7 @@ fun StatsScreen(
             }
 
             // Segmented Period Toggle
-            item {
+            item(key = "stats_period_toggle") {
                 PeriodToggleBar(
                     selectedPeriod = uiState.statsPeriod,
                     onSelectPeriod = onSelectPeriod
@@ -109,7 +110,7 @@ fun StatsScreen(
             }
 
             // Quick Summary Tiles
-            item {
+            item(key = "stats_summary_tiles") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -133,7 +134,7 @@ fun StatsScreen(
             }
 
             // Habit Completion Chart
-            item {
+            item(key = "stats_habit_chart") {
                 if (uiState.todayTotalHabits == 0 || uiState.periodCompletionsCount == 0) {
                     EmptyStateCard(
                         icon = Icons.Outlined.BarChart,
@@ -149,7 +150,7 @@ fun StatsScreen(
             }
 
             // Spending by Category Donut Chart
-            item {
+            item(key = "stats_spending_chart") {
                 if (uiState.categoryTotals.isEmpty()) {
                     EmptyStateCard(
                         icon = Icons.Outlined.PieChartOutline,
@@ -165,8 +166,6 @@ fun StatsScreen(
                     )
                 }
             }
-
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 }
@@ -197,8 +196,7 @@ private fun PeriodToggleBar(
                         .clickable { onSelectPeriod(period) }
                         .testTag("stats_period_${period.days}"),
                     shape = RoundedCornerShape(12.dp),
-                    color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                    shadowElevation = if (selected) 1.dp else 0.dp
+                    color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
@@ -256,21 +254,16 @@ private fun HabitCompletionChartCard(
     val gridColor = MaterialTheme.colorScheme.outlineVariant
 
     val chartAnim = remember(points.size) { Animatable(0f) }
-    LaunchedEffect(points) {
+    LaunchedEffect(points.size) {
         chartAnim.snapTo(0f)
         chartAnim.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
         )
     }
     val animatedProgress = chartAnim.value
 
-    DayWiseCard(
-        modifier = Modifier.animateContentSize(
-            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-        ),
-        contentPadding = 18.dp
-    ) {
+    DayWiseCard(contentPadding = 18.dp) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -308,7 +301,7 @@ private fun HabitCompletionChartCard(
             val corner = CornerRadius(x = (barWidth / 2f).coerceAtMost(8.dp.toPx()), y = (barWidth / 2f).coerceAtMost(8.dp.toPx()))
 
             // Subtle horizontal guide lines (25%, 50%, 75%, 100%)
-            listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { frac ->
+            CHART_GRID_FRACTIONS.forEach { frac ->
                 val y = size.height * (1f - frac)
                 drawLine(
                     color = gridColor,
@@ -377,24 +370,21 @@ private fun SpendingCategoryChartCard(
     languageCode: String
 ) {
     val palette = DayWiseThemeExtras.colors.chartPalette
-    val totalFormatted = FormatUtils.formatAmount(totalSpent, currency, languageCode)
+    val totalFormatted = remember(totalSpent, currency, languageCode) {
+        FormatUtils.formatAmount(totalSpent, currency, languageCode)
+    }
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
-    val donutAnim = remember { Animatable(0f) }
-    LaunchedEffect(categories, totalSpent) {
+    val donutAnim = remember(categories.size) { Animatable(0f) }
+    LaunchedEffect(categories.size) {
         donutAnim.snapTo(0f)
         donutAnim.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
         )
     }
     val sweepScale = donutAnim.value
 
-    DayWiseCard(
-        modifier = Modifier.animateContentSize(
-            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-        ),
-        contentPadding = 18.dp
-    ) {
+    DayWiseCard(contentPadding = 18.dp) {
         Text(
             text = stringResource(R.string.stats_spending_chart_title),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -505,8 +495,11 @@ private fun SpendingCategoryChartCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.width(10.dp))
+                        val itemAmountFormatted = remember(item.amount, currency, languageCode) {
+                            FormatUtils.formatAmount(item.amount, currency, languageCode)
+                        }
                         Text(
-                            text = FormatUtils.formatAmount(item.amount, currency, languageCode),
+                            text = itemAmountFormatted,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )

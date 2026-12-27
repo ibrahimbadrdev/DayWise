@@ -129,7 +129,7 @@ fun HabitEditorSheet(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(end = 8.dp)
             ) {
-                items(HabitIcon.entries) { option ->
+                items(HabitIcon.entries, key = { it.key }) { option ->
                     val isSelected = iconName == option.key
                     Surface(
                         modifier = Modifier

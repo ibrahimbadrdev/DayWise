@@ -2,14 +2,11 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -50,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -73,6 +69,7 @@ import com.example.ui.components.AnimatedProgressRing
 import com.example.ui.components.BudgetWarningBanner
 import com.example.ui.components.DayWiseCard
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.LocalBottomBarInset
 import com.example.ui.components.SectionHeader
 import com.example.ui.theme.DayWiseThemeExtras
 import kotlin.math.roundToInt
@@ -100,6 +97,10 @@ fun HomeScreen(
     val todayLabel = remember(uiState.todayKey, lang) {
         DateUtils.formatFullDate(uiState.todayKey, lang)
     }
+    val todaySpentFormatted = remember(uiState.todaySpent, currency, lang) {
+        FormatUtils.formatAmount(uiState.todaySpent, currency, lang)
+    }
+    val bottomInset = LocalBottomBarInset.current
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -110,11 +111,11 @@ fun HomeScreen(
                 .fillMaxSize()
                 .widthIn(max = 640.dp)
                 .testTag("home_list"),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = bottomInset + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header Greeting
-            item {
+            item(key = "home_header") {
                 Column(modifier = Modifier.padding(top = 4.dp)) {
                     Text(
                         text = todayLabel,
@@ -131,18 +132,18 @@ fun HomeScreen(
             }
 
             // Hero Summary Card with Progress Ring
-            item {
+            item(key = "home_hero") {
                 HeroProgressCard(
                     progress = uiState.todayProgress,
                     completedCount = uiState.todayCompletedCount,
                     totalCount = uiState.todayTotalHabits,
-                    todaySpentFormatted = FormatUtils.formatAmount(uiState.todaySpent, currency, lang),
+                    todaySpentFormatted = todaySpentFormatted,
                     bestStreak = uiState.bestOverallStreak
                 )
             }
 
             // Quick Actions Row
-            item {
+            item(key = "home_quick_actions") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -214,7 +215,7 @@ fun HomeScreen(
             }
 
             // Today's Habits Section
-            item {
+            item(key = "home_habits_header") {
                 SectionHeader(
                     title = stringResource(R.string.home_todays_habits),
                     actionLabel = if (uiState.habits.isNotEmpty()) stringResource(R.string.action_see_all) else null,
@@ -224,7 +225,7 @@ fun HomeScreen(
             }
 
             if (uiState.habits.isEmpty()) {
-                item {
+                item(key = "home_habits_empty") {
                     EmptyStateCard(
                         icon = Icons.Outlined.Spa,
                         title = stringResource(R.string.home_empty_habits_title),
@@ -246,18 +247,16 @@ fun HomeScreen(
                             onToggleHabit(habitWithStats.habit.id)
                         },
                         modifier = Modifier.animateItem(
-                            fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            placementSpec = spring(
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                stiffness = Spring.StiffnessMediumLow
-                            )
+                            fadeInSpec = tween(140, easing = FastOutSlowInEasing),
+                            fadeOutSpec = tween(100),
+                            placementSpec = null
                         )
                     )
                 }
             }
 
             // Today's Spending Section
-            item {
+            item(key = "home_expenses_header") {
                 Spacer(modifier = Modifier.height(4.dp))
                 SectionHeader(
                     title = stringResource(R.string.home_todays_spending),
@@ -267,8 +266,8 @@ fun HomeScreen(
                 )
             }
 
-            if (uiState.todayExpenses.isEmpty()) {
-                item {
+            if (uiState.todayExpensesPreview.isEmpty()) {
+                item(key = "home_expenses_empty") {
                     EmptyStateCard(
                         icon = Icons.Outlined.ReceiptLong,
                         title = stringResource(R.string.home_empty_expenses_title),
@@ -280,23 +279,25 @@ fun HomeScreen(
                 }
             } else {
                 items(
-                    items = uiState.todayExpenses.take(5),
+                    items = uiState.todayExpensesPreview,
                     key = { "home_expense_${it.id}" }
                 ) { expense ->
+                    val formattedAmount = remember(expense.amount, currency, lang) {
+                        FormatUtils.formatAmount(expense.amount, currency, lang)
+                    }
                     HomeExpenseRowCard(
                         expense = expense,
-                        formattedAmount = FormatUtils.formatAmount(expense.amount, currency, lang),
+                        formattedAmount = formattedAmount,
                         languageCode = lang,
                         onClick = onNavigateToExpenses,
                         modifier = Modifier.animateItem(
-                            fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            placementSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                            fadeInSpec = tween(140, easing = FastOutSlowInEasing),
+                            fadeOutSpec = tween(100),
+                            placementSpec = null
                         )
                     )
                 }
             }
-
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 }
@@ -436,15 +437,8 @@ private fun HomeHabitRowCard(
         } else {
             MaterialTheme.colorScheme.surface
         },
+        animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing),
         label = "habit_card_bg"
-    )
-    val checkScale by animateFloatAsState(
-        targetValue = if (completed) 1.0f else 0.92f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "habit_check_scale"
     )
     val iconVector = remember(item.habit.iconName) { HabitIcon.fromKey(item.habit.iconName).icon }
 
@@ -543,30 +537,15 @@ private fun HomeHabitRowCard(
 
             Box(
                 modifier = Modifier
-                    .scale(checkScale)
                     .size(30.dp)
                     .clip(CircleShape)
                     .background(
                         if (completed) MaterialTheme.colorScheme.primary
-                        else Color.Transparent
-                    )
-                    .then(
-                        if (!completed) {
-                            Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-                        } else Modifier
+                        else MaterialTheme.colorScheme.surfaceVariant
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = completed,
-                    enter = scaleIn(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        )
-                    ) + fadeIn(),
-                    exit = scaleOut() + fadeOut()
-                ) {
+                if (completed) {
                     Icon(
                         imageVector = Icons.Outlined.Check,
                         contentDescription = stringResource(R.string.cd_toggle_habit),

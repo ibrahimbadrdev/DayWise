@@ -75,6 +75,7 @@ fun ExpenseEditorSheet(
     var showAmountError by remember { mutableStateOf(false) }
 
     val todayKey = remember { DateUtils.todayKey() }
+    val yesterdayKey = remember(todayKey) { DateUtils.shiftDay(todayKey, -1) }
     val symbol = if (languageCode == "ar") currency.symbolAr else currency.symbolEn
 
     ModalBottomSheet(
@@ -215,10 +216,14 @@ fun ExpenseEditorSheet(
                             contentDescription = stringResource(R.string.cd_previous_day)
                         )
                     }
-                    val dateLabel = when (dayKey) {
-                        todayKey -> "${stringResource(R.string.today)} • ${DateUtils.formatShortDate(dayKey, languageCode)}"
-                        DateUtils.shiftDay(todayKey, -1) -> "${stringResource(R.string.yesterday)} • ${DateUtils.formatShortDate(dayKey, languageCode)}"
-                        else -> DateUtils.formatFullDate(dayKey, languageCode)
+                    val todayLabel = stringResource(R.string.today)
+                    val yesterdayLabel = stringResource(R.string.yesterday)
+                    val dateLabel = remember(dayKey, todayKey, yesterdayKey, languageCode, todayLabel, yesterdayLabel) {
+                        when (dayKey) {
+                            todayKey -> "$todayLabel • ${DateUtils.formatShortDate(dayKey, languageCode)}"
+                            yesterdayKey -> "$yesterdayLabel • ${DateUtils.formatShortDate(dayKey, languageCode)}"
+                            else -> DateUtils.formatFullDate(dayKey, languageCode)
+                        }
                     }
                     Text(
                         text = dateLabel,

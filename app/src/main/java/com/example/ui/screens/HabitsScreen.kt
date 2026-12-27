@@ -1,10 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +69,7 @@ import com.example.domain.HabitWithStats
 import com.example.ui.DayWiseUiState
 import com.example.ui.components.DayWiseCard
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.LocalBottomBarInset
 import com.example.ui.components.SectionHeader
 import com.example.ui.theme.DayWiseThemeExtras
 
@@ -94,7 +93,8 @@ fun HabitsScreen(
         DateUtils.formatShortDate(uiState.selectedHabitDayKey, lang)
     }
     val weekdays = remember(lang) { DateUtils.weekdayHeaders(lang) }
-    val doneOnSelectedDay = uiState.habits.count { it.isCompletedOnSelectedDay }
+    val doneOnSelectedDay = uiState.doneOnSelectedDayCount
+    val bottomInset = LocalBottomBarInset.current
 
     Box(modifier = modifier.fillMaxSize()) {
         Box(
@@ -106,10 +106,10 @@ fun HabitsScreen(
                     .fillMaxSize()
                     .widthIn(max = 640.dp)
                     .testTag("habits_list"),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = bottomInset + 88.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                item {
+                item(key = "habits_header") {
                     Column(modifier = Modifier.padding(top = 4.dp)) {
                         Text(
                             text = stringResource(R.string.habits_title),
@@ -126,7 +126,7 @@ fun HabitsScreen(
                 }
 
                 // Monthly Calendar Heatmap Card
-                item {
+                item(key = "habits_calendar") {
                     MonthlyHabitCalendarCard(
                         monthTitle = monthTitle,
                         weekdays = weekdays,
@@ -139,7 +139,7 @@ fun HabitsScreen(
                 }
 
                 // Selected Day Indicator & Count
-                item {
+                item(key = "habits_selected_day_header") {
                     val dayText = if (uiState.selectedHabitDayKey == uiState.todayKey) {
                         "${stringResource(R.string.today)} ($selectedDayLabel)"
                     } else {
@@ -169,7 +169,7 @@ fun HabitsScreen(
                 }
 
                 if (uiState.habits.isEmpty()) {
-                    item {
+                    item(key = "habits_empty") {
                         EmptyStateCard(
                             icon = Icons.Outlined.Spa,
                             title = stringResource(R.string.habits_empty_title),
@@ -194,11 +194,9 @@ fun HabitsScreen(
                             onEdit = { onEditHabit(item.habit) },
                             onDelete = { onDeleteHabit(item.habit) },
                             modifier = Modifier.animateItem(
-                                fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                placementSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessMediumLow
-                                )
+                                fadeInSpec = tween(140, easing = FastOutSlowInEasing),
+                                fadeOutSpec = tween(100),
+                                placementSpec = null
                             )
                         )
                     }
@@ -213,7 +211,7 @@ fun HabitsScreen(
             shape = RoundedCornerShape(18.dp),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(20.dp)
+                .padding(start = 20.dp, end = 20.dp, bottom = bottomInset + 16.dp)
                 .testTag("habits_fab")
         ) {
             Icon(
@@ -286,8 +284,8 @@ private fun MonthlyHabitCalendarCard(
         AnimatedContent(
             targetState = cells,
             transitionSpec = {
-                fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing)) togetherWith
-                    fadeOut(animationSpec = tween(140, easing = FastOutSlowInEasing))
+                fadeIn(animationSpec = tween(150, easing = FastOutSlowInEasing)) togetherWith
+                    fadeOut(animationSpec = tween(100, easing = FastOutSlowInEasing))
             },
             label = "calendar_month_transition"
         ) { targetCells ->
@@ -299,12 +297,14 @@ private fun MonthlyHabitCalendarCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         week.forEach { cell ->
-                            CalendarCellItem(
-                                cell = cell,
-                                isSelected = cell.dayKey == selectedDayKey,
-                                onClick = { if (!cell.isFuture) onSelectDay(cell.dayKey) },
-                                modifier = Modifier.weight(1f)
-                            )
+                            key(cell.dayKey) {
+                                CalendarCellItem(
+                                    cell = cell,
+                                    isSelected = cell.dayKey == selectedDayKey,
+                                    onClick = { if (!cell.isFuture) onSelectDay(cell.dayKey) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
@@ -321,18 +321,13 @@ private fun CalendarCellItem(
     modifier: Modifier = Modifier
 ) {
     val primary = MaterialTheme.colorScheme.primary
-    val targetBgColor = when {
+    val bgColor = when {
         !cell.isCurrentMonth -> Color.Transparent
         cell.completionRatio >= 1f -> primary
         cell.completionRatio >= 0.5f -> primary.copy(alpha = 0.45f)
         cell.completionRatio > 0f -> primary.copy(alpha = 0.22f)
         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (cell.isFuture) 0.3f else 0.7f)
     }
-    val bgColor by animateColorAsState(
-        targetValue = targetBgColor,
-        animationSpec = tween(220),
-        label = "cal_cell_bg"
-    )
     val textColor = when {
         !cell.isCurrentMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
         cell.completionRatio >= 1f -> MaterialTheme.colorScheme.onPrimary
@@ -376,10 +371,7 @@ private fun HabitManageCard(
 ) {
     val completed = item.isCompletedOnSelectedDay
     val iconVector = remember(item.habit.iconName) { HabitIcon.fromKey(item.habit.iconName).icon }
-    val checkBg by animateColorAsState(
-        targetValue = if (completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-        label = "habit_manage_check"
-    )
+    val checkBg = if (completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
 
     DayWiseCard(modifier = modifier, contentPadding = 14.dp) {
         Row(

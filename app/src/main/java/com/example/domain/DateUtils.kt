@@ -7,9 +7,9 @@ import java.util.Locale
 
 /**
  * Pure java.util.Calendar date utility (API 24+ safe without desugaring).
- * Uses ThreadLocal SimpleDateFormat instances to eliminate repeated allocation during recomposition
- * and background flow processing. Storage keys ALWAYS use Locale.US so Arabic mode never corrupts
- * database keys with Eastern Arabic digits.
+ * Uses ThreadLocal caches for both storage-key and localized SimpleDateFormat instances to
+ * eliminate repeated allocations during scrolling, recomposition, and background flow mapping.
+ * Storage keys ALWAYS use Locale.US so Arabic mode never corrupts keys with Eastern Arabic digits.
  */
 object DateUtils {
     private val keyFormatter = object : ThreadLocal<SimpleDateFormat>() {
@@ -18,9 +18,20 @@ object DateUtils {
     private val monthKeyFormatter = object : ThreadLocal<SimpleDateFormat>() {
         override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy-MM", Locale.US)
     }
+    private val localizedFormatters = object : ThreadLocal<MutableMap<String, SimpleDateFormat>>() {
+        override fun initialValue(): MutableMap<String, SimpleDateFormat> = mutableMapOf()
+    }
 
     private fun keyFormat(): SimpleDateFormat = keyFormatter.get()!!
     private fun monthKeyFormat(): SimpleDateFormat = monthKeyFormatter.get()!!
+
+    private fun localizedFormat(pattern: String, languageCode: String): SimpleDateFormat {
+        val cache = localizedFormatters.get()!!
+        val cacheKey = "$languageCode|$pattern"
+        return cache.getOrPut(cacheKey) {
+            SimpleDateFormat(pattern, Locale.forLanguageTag(languageCode))
+        }
+    }
 
     fun todayKey(): String = keyFormat().format(Date())
 
@@ -71,41 +82,35 @@ object DateUtils {
     }
 
     fun formatFullDate(dayKey: String, languageCode: String): String {
-        val locale = Locale.forLanguageTag(languageCode)
         val cal = parseDayKey(dayKey)
         val pattern = if (languageCode == "ar") "EEEE، d MMMM" else "EEEE, MMM d"
-        return SimpleDateFormat(pattern, locale).format(cal.time)
+        return localizedFormat(pattern, languageCode).format(cal.time)
     }
 
     fun formatShortDate(dayKey: String, languageCode: String): String {
-        val locale = Locale.forLanguageTag(languageCode)
         val cal = parseDayKey(dayKey)
-        return SimpleDateFormat("d MMM", locale).format(cal.time)
+        return localizedFormat("d MMM", languageCode).format(cal.time)
     }
 
     fun formatMonthYear(monthKey: String, languageCode: String): String {
-        val locale = Locale.forLanguageTag(languageCode)
         val cal = parseMonthKey(monthKey)
-        return SimpleDateFormat("MMMM yyyy", locale).format(cal.time)
+        return localizedFormat("MMMM yyyy", languageCode).format(cal.time)
     }
 
     fun formatTime(timestampMillis: Long, languageCode: String): String {
-        val locale = Locale.forLanguageTag(languageCode)
-        return SimpleDateFormat("h:mm a", locale).format(Date(timestampMillis))
+        return localizedFormat("h:mm a", languageCode).format(Date(timestampMillis))
     }
 
     fun formatDayOfWeekShort(dayKey: String, languageCode: String): String {
-        val locale = Locale.forLanguageTag(languageCode)
         val cal = parseDayKey(dayKey)
-        return SimpleDateFormat("EEE", locale).format(cal.time)
+        return localizedFormat("EEE", languageCode).format(cal.time)
     }
 
     fun weekdayHeaders(languageCode: String): List<String> {
-        val locale = Locale.forLanguageTag(languageCode)
         val cal = Calendar.getInstance(Locale.US)
         val startDay = if (languageCode == "ar") Calendar.SATURDAY else Calendar.SUNDAY
         cal.set(Calendar.DAY_OF_WEEK, startDay)
-        val fmt = SimpleDateFormat("EEEEE", locale)
+        val fmt = localizedFormat("EEEEE", languageCode)
         return List(7) {
             val raw = fmt.format(cal.time)
             cal.add(Calendar.DAY_OF_WEEK, 1)

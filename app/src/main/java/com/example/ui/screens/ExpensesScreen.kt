@@ -2,10 +2,8 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -66,6 +64,7 @@ import com.example.ui.DayWiseUiState
 import com.example.ui.components.BudgetWarningBanner
 import com.example.ui.components.DayWiseCard
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.LocalBottomBarInset
 import com.example.ui.components.SectionHeader
 import com.example.ui.theme.DayWiseThemeExtras
 import kotlin.math.roundToInt
@@ -85,6 +84,7 @@ fun ExpensesScreen(
     val monthTitle = remember(uiState.selectedExpenseMonthKey, lang) {
         DateUtils.formatMonthYear(uiState.selectedExpenseMonthKey, lang)
     }
+    val bottomInset = LocalBottomBarInset.current
 
     Box(modifier = modifier.fillMaxSize()) {
         Box(
@@ -96,10 +96,10 @@ fun ExpensesScreen(
                     .fillMaxSize()
                     .widthIn(max = 640.dp)
                     .testTag("expenses_list"),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = bottomInset + 88.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                item {
+                item(key = "expenses_header") {
                     Column(modifier = Modifier.padding(top = 4.dp)) {
                         Text(
                             text = stringResource(R.string.expenses_title),
@@ -116,7 +116,7 @@ fun ExpensesScreen(
                 }
 
                 // Monthly Budget Card
-                item {
+                item(key = "expenses_budget_card") {
                     MonthlyBudgetCard(
                         monthlyBudget = uiState.preferences.monthlyBudget,
                         currentMonthSpent = uiState.currentMonthSpent,
@@ -139,7 +139,7 @@ fun ExpensesScreen(
                 }
 
                 // Month Switcher Summary
-                item {
+                item(key = "expenses_month_switcher") {
                     DayWiseCard(contentPadding = 12.dp) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -162,6 +162,9 @@ fun ExpensesScreen(
                                 },
                                 label = "expense_month_title"
                             ) { (title, spent) ->
+                                val spentFormatted = remember(spent, currency, lang) {
+                                    FormatUtils.formatAmount(spent, currency, lang)
+                                }
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         text = title,
@@ -169,7 +172,7 @@ fun ExpensesScreen(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "${stringResource(R.string.expenses_month_total)}: ${FormatUtils.formatAmount(spent, currency, lang)}",
+                                        text = "${stringResource(R.string.expenses_month_total)}: $spentFormatted",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -188,7 +191,7 @@ fun ExpensesScreen(
                     }
                 }
 
-                item {
+                item(key = "expenses_history_header") {
                     SectionHeader(
                         title = stringResource(R.string.expenses_history),
                         actionLabel = stringResource(R.string.expenses_quick_add),
@@ -198,7 +201,7 @@ fun ExpensesScreen(
                 }
 
                 if (uiState.monthExpensesGrouped.isEmpty()) {
-                    item {
+                    item(key = "expenses_empty") {
                         EmptyStateCard(
                             icon = Icons.Outlined.ReceiptLong,
                             title = stringResource(R.string.expenses_empty_title),
@@ -211,10 +214,17 @@ fun ExpensesScreen(
                 } else {
                     uiState.monthExpensesGrouped.forEach { group ->
                         item(key = "day_header_${group.dayKey}") {
-                            val dayTitle = when (group.dayKey) {
-                                uiState.todayKey -> stringResource(R.string.today)
-                                DateUtils.shiftDay(uiState.todayKey, -1) -> stringResource(R.string.yesterday)
-                                else -> DateUtils.formatFullDate(group.dayKey, lang)
+                            val todayLabel = stringResource(R.string.today)
+                            val yesterdayLabel = stringResource(R.string.yesterday)
+                            val dayTitle = remember(group.dayKey, uiState.todayKey, uiState.yesterdayKey, lang, todayLabel, yesterdayLabel) {
+                                when (group.dayKey) {
+                                    uiState.todayKey -> todayLabel
+                                    uiState.yesterdayKey -> yesterdayLabel
+                                    else -> DateUtils.formatFullDate(group.dayKey, lang)
+                                }
+                            }
+                            val dayTotalFormatted = remember(group.totalAmount, currency, lang) {
+                                FormatUtils.formatAmount(group.totalAmount, currency, lang)
                             }
                             Row(
                                 modifier = Modifier
@@ -229,7 +239,7 @@ fun ExpensesScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = FormatUtils.formatAmount(group.totalAmount, currency, lang),
+                                    text = dayTotalFormatted,
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -247,8 +257,9 @@ fun ExpensesScreen(
                                 onEdit = { onEditExpense(expense) },
                                 onDelete = { onDeleteExpense(expense) },
                                 modifier = Modifier.animateItem(
-                                    fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                    placementSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                                    fadeInSpec = tween(140, easing = FastOutSlowInEasing),
+                                    fadeOutSpec = tween(100),
+                                    placementSpec = null
                                 )
                             )
                         }
@@ -264,7 +275,7 @@ fun ExpensesScreen(
             shape = RoundedCornerShape(18.dp),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(20.dp)
+                .padding(start = 20.dp, end = 20.dp, bottom = bottomInset + 16.dp)
                 .testTag("expenses_fab")
         ) {
             Icon(
@@ -286,10 +297,7 @@ private fun MonthlyBudgetCard(
 ) {
     val animatedFill by animateFloatAsState(
         targetValue = budgetRatio.coerceIn(0f, 1f),
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "budget_bar"
     )
     val barColor = when {
@@ -298,15 +306,7 @@ private fun MonthlyBudgetCard(
         else -> MaterialTheme.colorScheme.primary
     }
 
-    DayWiseCard(
-        modifier = Modifier.animateContentSize(
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        ),
-        contentPadding = 18.dp
-    ) {
+    DayWiseCard(contentPadding = 18.dp) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -343,9 +343,16 @@ private fun MonthlyBudgetCard(
         }
 
         if (monthlyBudget > 0.0) {
-            val spentStr = FormatUtils.formatAmount(currentMonthSpent, currency, languageCode)
-            val budgetStr = FormatUtils.formatAmount(monthlyBudget, currency, languageCode)
+            val spentStr = remember(currentMonthSpent, currency, languageCode) {
+                FormatUtils.formatAmount(currentMonthSpent, currency, languageCode)
+            }
+            val budgetStr = remember(monthlyBudget, currency, languageCode) {
+                FormatUtils.formatAmount(monthlyBudget, currency, languageCode)
+            }
             val diff = monthlyBudget - currentMonthSpent
+            val diffStr = remember(diff, currency, languageCode) {
+                FormatUtils.formatAmount(if (diff >= 0) diff else -diff, currency, languageCode)
+            }
             val percent = (budgetRatio * 100f).roundToInt()
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -380,15 +387,9 @@ private fun MonthlyBudgetCard(
             ) {
                 Text(
                     text = if (diff >= 0) {
-                        stringResource(
-                            R.string.expenses_budget_remaining_format,
-                            FormatUtils.formatAmount(diff, currency, languageCode)
-                        )
+                        stringResource(R.string.expenses_budget_remaining_format, diffStr)
                     } else {
-                        stringResource(
-                            R.string.expenses_budget_over_format,
-                            FormatUtils.formatAmount(-diff, currency, languageCode)
-                        )
+                        stringResource(R.string.expenses_budget_over_format, diffStr)
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = if (diff >= 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error

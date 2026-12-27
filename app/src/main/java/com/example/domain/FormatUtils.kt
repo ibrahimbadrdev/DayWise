@@ -5,15 +5,23 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 object FormatUtils {
+    private val integerFormatter = object : ThreadLocal<DecimalFormat>() {
+        override fun initialValue(): DecimalFormat =
+            DecimalFormat("#,##0", DecimalFormatSymbols(Locale.US))
+    }
+    private val decimalFormatter = object : ThreadLocal<DecimalFormat>() {
+        override fun initialValue(): DecimalFormat =
+            DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
+    }
+
     fun formatAmount(
         amount: Double,
         currency: CurrencyOption,
         languageCode: String
     ): String {
-        val symbols = DecimalFormatSymbols(Locale.US)
         val hasDecimals = amount % 1.0 != 0.0
-        val pattern = if (hasDecimals) "#,##0.00" else "#,##0"
-        val formattedNumber = DecimalFormat(pattern, symbols).format(amount)
+        val formatter = if (hasDecimals) decimalFormatter.get()!! else integerFormatter.get()!!
+        val formattedNumber = formatter.format(amount)
         return if (languageCode == "ar") {
             "$formattedNumber ${currency.symbolAr}"
         } else {
