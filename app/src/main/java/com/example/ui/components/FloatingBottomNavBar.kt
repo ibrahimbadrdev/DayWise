@@ -4,14 +4,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,8 +27,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,10 +39,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -51,13 +54,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.ui.DayWiseDestination
 import com.example.ui.theme.DayWiseThemeExtras
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /**
  * Bottom clearance provided to scrollable screens so their last items and FABs
@@ -65,14 +66,14 @@ import kotlin.math.roundToInt
  */
 val LocalBottomBarInset = compositionLocalOf<Dp> { 0.dp }
 
+@Immutable
 private data class TabBounds(val leftPx: Float, val widthPx: Float)
 
 /**
  * Floating rounded bottom navigation bar:
- * - Side margins and a soft shadow, placed above the system gesture area.
- * - A teal pill that slides smoothly behind the selected tab in both LTR and Arabic RTL.
- * - Clean rounded filled icons when selected, outlined icons when unselected.
- * - Label displayed only for the selected item.
+ * - Reads pillLeft/pillWidth strictly inside the draw phase (zero recomposition/relayout per frame).
+ * - Uses LTR coordinate origin for the sliding pill so boundsInParent().left maps cleanly
+ *   in both English LTR and Arabic RTL without flying in from the opposite edge on startup.
  */
 @Composable
 fun FloatingBottomNavBar(
@@ -81,18 +82,17 @@ fun FloatingBottomNavBar(
     onSelect: (DayWiseDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val tabBounds = remember { mutableStateMapOf<String, TabBounds>() }
-    val selectedBounds = tabBounds[currentRoute]
+    val selectedBounds by remember(currentRoute) {
+        derivedStateOf { tabBounds[currentRoute] }
+    }
 
     val pillLeft = remember { Animatable(0f) }
     val pillWidth = remember { Animatable(0f) }
     var hasInitializedPill by remember { mutableStateOf(false) }
 
-    // Track exact physical bounds of the selected tab and snap on first layout (so Arabic RTL
-    // never flies the pill in from the opposite edge on startup).
-    LaunchedEffect(selectedBounds?.leftPx, selectedBounds?.widthPx) {
+    LaunchedEffect(selectedBounds) {
         val target = selectedBounds ?: return@LaunchedEffect
         if (!hasInitializedPill) {
             pillLeft.snapTo(target.leftPx)
@@ -136,23 +136,27 @@ fun FloatingBottomNavBar(
                     .fillMaxSize()
                     .padding(horizontal = 6.dp, vertical = 6.dp)
             ) {
-                // Force LTR coordinate origin for the sliding pill only so boundsInParent().left
-                // always maps to the exact physical pixel position in both LTR and Arabic RTL.
-                if (hasInitializedPill && pillWidth.value > 0f) {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            val pillWidthDp = with(density) { pillWidth.value.toDp() }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .width(pillWidthDp)
-                                    .align(Alignment.CenterStart)
-                                    .absoluteOffset { IntOffset(x = pillLeft.value.roundToInt(), y = 0) }
-                                    .clip(pillShape)
-                                    .background(pillColor)
-                            )
-                        }
-                    }
+                // Draw-phase-only sliding teal pill with cached CornerRadius (zero recomposition/allocs per frame)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .drawWithCache {
+                                val radius = 22.dp.toPx()
+                                val cornerRadius = CornerRadius(radius, radius)
+                                onDrawBehind {
+                                    val width = pillWidth.value
+                                    if (width > 0f) {
+                                        drawRoundRect(
+                                            color = pillColor,
+                                            topLeft = Offset(x = pillLeft.value, y = 0f),
+                                            size = Size(width = width, height = size.height),
+                                            cornerRadius = cornerRadius
+                                        )
+                                    }
+                                }
+                            }
+                    )
                 }
 
                 // Navigation items keep the active app LayoutDirection (LTR or Arabic RTL).

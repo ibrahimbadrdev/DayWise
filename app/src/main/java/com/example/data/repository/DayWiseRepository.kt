@@ -1,5 +1,8 @@
 package com.example.data.repository
 
+import com.example.data.local.CategoryTotalRow
+import com.example.data.local.DayCompletionCountRow
+import com.example.data.local.DayTotalRow
 import com.example.data.local.ExpenseDao
 import com.example.data.local.ExpenseEntity
 import com.example.data.local.HabitDao
@@ -10,7 +13,9 @@ import com.example.domain.AppLanguage
 import com.example.domain.CurrencyOption
 import com.example.domain.ThemeMode
 import com.example.domain.UserPreferences
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 
 class DayWiseRepository(
     private val habitDao: HabitDao,
@@ -18,10 +23,37 @@ class DayWiseRepository(
     private val preferencesRepository: PreferencesRepository,
     private val onDataChanged: (suspend () -> Unit)? = null
 ) {
-    val habits: Flow<List<HabitEntity>> = habitDao.observeAllHabits()
-    val habitLogs: Flow<List<HabitLogEntity>> = habitDao.observeAllLogs()
-    val expenses: Flow<List<ExpenseEntity>> = expenseDao.observeAllExpenses()
-    val userPreferences: Flow<UserPreferences> = preferencesRepository.userPreferences
+    val habits: Flow<List<HabitEntity>> = habitDao.observeAllHabits().flowOn(Dispatchers.IO)
+    val habitLogs: Flow<List<HabitLogEntity>> = habitDao.observeAllLogs().flowOn(Dispatchers.IO)
+    val expenses: Flow<List<ExpenseEntity>> = expenseDao.observeAllExpenses().flowOn(Dispatchers.IO)
+    val userPreferences: Flow<UserPreferences> = preferencesRepository.userPreferences.flowOn(Dispatchers.IO)
+
+    fun observeHabitLogsInRange(startDayKey: String, endDayKey: String): Flow<List<HabitLogEntity>> =
+        habitDao.observeLogsInRange(startDayKey, endDayKey).flowOn(Dispatchers.IO)
+
+    fun observeCompletionCountsByDay(
+        startDayKey: String,
+        endDayKey: String
+    ): Flow<List<DayCompletionCountRow>> =
+        habitDao.observeCompletionCountsByDay(startDayKey, endDayKey).flowOn(Dispatchers.IO)
+
+    fun observeCompletionCountInRange(startDayKey: String, endDayKey: String): Flow<Int> =
+        habitDao.observeCompletionCountInRange(startDayKey, endDayKey).flowOn(Dispatchers.IO)
+
+    fun observeExpensesInRange(startDayKey: String, endDayKey: String): Flow<List<ExpenseEntity>> =
+        expenseDao.observeExpensesInRange(startDayKey, endDayKey).flowOn(Dispatchers.IO)
+
+    fun observeExpenseTotalInRange(startDayKey: String, endDayKey: String): Flow<Double> =
+        expenseDao.observeTotalInRange(startDayKey, endDayKey).flowOn(Dispatchers.IO)
+
+    fun observeDailyExpenseTotals(startDayKey: String, endDayKey: String): Flow<List<DayTotalRow>> =
+        expenseDao.observeDailyTotalsInRange(startDayKey, endDayKey).flowOn(Dispatchers.IO)
+
+    fun observeCategoryExpenseTotals(
+        startDayKey: String,
+        endDayKey: String
+    ): Flow<List<CategoryTotalRow>> =
+        expenseDao.observeCategoryTotalsInRange(startDayKey, endDayKey).flowOn(Dispatchers.IO)
 
     private suspend fun notifyChanged() {
         onDataChanged?.invoke()

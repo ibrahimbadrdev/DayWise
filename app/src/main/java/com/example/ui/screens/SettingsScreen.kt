@@ -55,14 +55,14 @@ import com.example.domain.AppLanguage
 import com.example.domain.CurrencyOption
 import com.example.domain.FormatUtils
 import com.example.domain.ThemeMode
-import com.example.ui.DayWiseUiState
+import com.example.ui.viewmodels.SettingsUiState
 import com.example.ui.components.ConfirmDeleteDialog
 import com.example.ui.components.DayWiseCard
 import com.example.ui.components.LocalBottomBarInset
 
 @Composable
 fun SettingsScreen(
-    uiState: DayWiseUiState,
+    uiState: SettingsUiState,
     userDisplayName: String?,
     userEmail: String?,
     onSelectTheme: (ThemeMode) -> Unit,

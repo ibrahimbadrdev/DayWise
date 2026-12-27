@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -64,7 +65,7 @@ import com.example.domain.ExpenseCategory
 import com.example.domain.FormatUtils
 import com.example.domain.HabitIcon
 import com.example.domain.HabitWithStats
-import com.example.ui.DayWiseUiState
+import com.example.ui.viewmodels.HomeUiState
 import com.example.ui.components.AnimatedProgressRing
 import com.example.ui.components.BudgetWarningBanner
 import com.example.ui.components.DayWiseCard
@@ -76,7 +77,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun HomeScreen(
-    uiState: DayWiseUiState,
+    uiState: HomeUiState,
     onToggleHabit: (String) -> Unit,
     onAddHabit: () -> Unit,
     onAddExpense: () -> Unit,
@@ -313,15 +314,21 @@ private fun HeroProgressCard(
     val extras = DayWiseThemeExtras.colors
     val percent = (progress * 100f).roundToInt()
 
+    val gradStart = extras.heroGradientStart
+    val gradEnd = extras.heroGradientEnd
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(26.dp))
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(extras.heroGradientStart, extras.heroGradientEnd)
+            .drawWithCache {
+                val brush = Brush.linearGradient(
+                    colors = listOf(gradStart, gradEnd)
                 )
-            )
+                onDrawBehind {
+                    drawRect(brush)
+                }
+            }
             .padding(22.dp)
             .testTag("home_hero_card")
     ) {

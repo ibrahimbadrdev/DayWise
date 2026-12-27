@@ -3,7 +3,6 @@ package com.example.ui.screens
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -54,7 +54,7 @@ import com.example.domain.CurrencyOption
 import com.example.domain.DayCompletionPoint
 import com.example.domain.FormatUtils
 import com.example.domain.StatsPeriod
-import com.example.ui.DayWiseUiState
+import com.example.ui.viewmodels.StatsUiState
 import com.example.ui.components.DayWiseCard
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.LocalBottomBarInset
@@ -65,7 +65,7 @@ private val CHART_GRID_FRACTIONS = floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f)
 
 @Composable
 fun StatsScreen(
-    uiState: DayWiseUiState,
+    uiState: StatsUiState,
     onSelectPeriod: (StatsPeriod) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -261,7 +261,6 @@ private fun HabitCompletionChartCard(
             animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
         )
     }
-    val animatedProgress = chartAnim.value
 
     DayWiseCard(contentPadding = 18.dp) {
         Row(
@@ -289,49 +288,57 @@ private fun HabitCompletionChartCard(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Canvas(
+        Spacer(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(156.dp)
-                .testTag("habit_bar_chart")
-        ) {
-            val count = points.size.coerceAtLeast(1)
-            val gap = if (count <= 7) 14.dp.toPx() else 3.dp.toPx()
-            val barWidth = ((size.width - gap * (count - 1)) / count).coerceAtLeast(3.dp.toPx())
-            val corner = CornerRadius(x = (barWidth / 2f).coerceAtMost(8.dp.toPx()), y = (barWidth / 2f).coerceAtMost(8.dp.toPx()))
+                .drawWithCache {
+                    val count = points.size.coerceAtLeast(1)
+                    val gap = if (count <= 7) 14.dp.toPx() else 3.dp.toPx()
+                    val barWidth = ((size.width - gap * (count - 1)) / count).coerceAtLeast(3.dp.toPx())
+                    val radiusPx = (barWidth / 2f).coerceAtMost(8.dp.toPx())
+                    val corner = CornerRadius(x = radiusPx, y = radiusPx)
+                    val gridStrokePx = 1.dp.toPx()
+                    val trackSize = Size(barWidth, size.height)
+                    val gridYs = FloatArray(CHART_GRID_FRACTIONS.size) { i ->
+                        size.height * (1f - CHART_GRID_FRACTIONS[i])
+                    }
+                    val trackColorCached = trackColor.copy(alpha = 0.65f)
+                    val partialBarColor = barColor.copy(alpha = 0.68f)
 
-            // Subtle horizontal guide lines (25%, 50%, 75%, 100%)
-            CHART_GRID_FRACTIONS.forEach { frac ->
-                val y = size.height * (1f - frac)
-                drawLine(
-                    color = gridColor,
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
+                    onDrawBehind {
+                        gridYs.forEach { y ->
+                            drawLine(
+                                color = gridColor,
+                                start = Offset(0f, y),
+                                end = Offset(size.width, y),
+                                strokeWidth = gridStrokePx
+                            )
+                        }
 
-            points.forEachIndexed { idx, pt ->
-                val x = idx * (barWidth + gap)
-                // Full track
-                drawRoundRect(
-                    color = trackColor.copy(alpha = 0.65f),
-                    topLeft = Offset(x, 0f),
-                    size = Size(barWidth, size.height),
-                    cornerRadius = corner
-                )
-                // Active filled bar
-                val filledHeight = (pt.ratio * animatedProgress * size.height).coerceIn(0f, size.height)
-                if (filledHeight > 0f) {
-                    drawRoundRect(
-                        color = if (pt.ratio >= 1f) barColor else barColor.copy(alpha = 0.68f),
-                        topLeft = Offset(x, size.height - filledHeight),
-                        size = Size(barWidth, filledHeight),
-                        cornerRadius = corner
-                    )
+                        val anim = chartAnim.value
+                        points.forEachIndexed { idx, pt ->
+                            val x = idx * (barWidth + gap)
+                            drawRoundRect(
+                                color = trackColorCached,
+                                topLeft = Offset(x, 0f),
+                                size = trackSize,
+                                cornerRadius = corner
+                            )
+                            val filledHeight = (pt.ratio * anim * size.height).coerceIn(0f, size.height)
+                            if (filledHeight > 0f) {
+                                drawRoundRect(
+                                    color = if (pt.ratio >= 1f) barColor else partialBarColor,
+                                    topLeft = Offset(x, size.height - filledHeight),
+                                    size = Size(barWidth, filledHeight),
+                                    cornerRadius = corner
+                                )
+                            }
+                        }
+                    }
                 }
-            }
-        }
+                .testTag("habit_bar_chart")
+        )
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -382,7 +389,6 @@ private fun SpendingCategoryChartCard(
             animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
         )
     }
-    val sweepScale = donutAnim.value
 
     DayWiseCard(contentPadding = 18.dp) {
         Text(
@@ -400,46 +406,52 @@ private fun SpendingCategoryChartCard(
                 .height(176.dp),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(
+            Spacer(
                 modifier = Modifier
                     .size(164.dp)
-                    .testTag("spending_donut_chart")
-            ) {
-                val strokeWidth = 22.dp.toPx()
-                val inset = strokeWidth / 2f
-                val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-                val topLeft = Offset(inset, inset)
+                    .drawWithCache {
+                        val strokeWidth = 22.dp.toPx()
+                        val inset = strokeWidth / 2f
+                        val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+                        val topLeft = Offset(inset, inset)
+                        val trackStroke = Stroke(width = strokeWidth)
+                        val sliceStroke = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
+                        val gapDegrees = if (categories.size > 1) 3f else 0f
 
-                drawArc(
-                    color = trackColor,
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth)
-                )
+                        onDrawBehind {
+                            drawArc(
+                                color = trackColor,
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = trackStroke
+                            )
 
-                var startAngle = -90f
-                val gapDegrees = if (categories.size > 1) 3f else 0f
-                categories.forEachIndexed { index, item ->
-                    val rawSweep = item.percentage * 360f * sweepScale
-                    val sweep = (rawSweep - gapDegrees * sweepScale).coerceAtLeast(0.5f)
-                    val color = palette[index % palette.size]
-                    if (rawSweep > 0.5f) {
-                        drawArc(
-                            color = color,
-                            startAngle = startAngle,
-                            sweepAngle = sweep,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
-                        )
+                            var startAngle = -90f
+                            val sweepScale = donutAnim.value
+                            categories.forEachIndexed { index, item ->
+                                val rawSweep = item.percentage * 360f * sweepScale
+                                val sweep = (rawSweep - gapDegrees * sweepScale).coerceAtLeast(0.5f)
+                                val color = palette[index % palette.size]
+                                if (rawSweep > 0.5f) {
+                                    drawArc(
+                                        color = color,
+                                        startAngle = startAngle,
+                                        sweepAngle = sweep,
+                                        useCenter = false,
+                                        topLeft = topLeft,
+                                        size = arcSize,
+                                        style = sliceStroke
+                                    )
+                                }
+                                startAngle += rawSweep
+                            }
+                        }
                     }
-                    startAngle += rawSweep
-                }
-            }
+                    .testTag("spending_donut_chart")
+            )
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(

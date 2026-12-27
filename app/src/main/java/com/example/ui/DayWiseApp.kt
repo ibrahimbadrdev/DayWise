@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -48,15 +49,21 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.R
+import com.example.data.repository.DayWiseDataRepository
+import com.example.domain.DateUtils
 import com.example.domain.Expense
+import com.example.domain.ExpenseCategory
 import com.example.domain.FormatUtils
 import com.example.domain.Habit
+import com.example.domain.UserPreferences
 import com.example.ui.components.BudgetEditDialog
 import com.example.ui.components.ConfirmDeleteDialog
 import com.example.ui.components.ExpenseEditorSheet
@@ -68,6 +75,12 @@ import com.example.ui.screens.HabitsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.StatsScreen
+import com.example.ui.viewmodels.ExpensesViewModel
+import com.example.ui.viewmodels.HabitsViewModel
+import com.example.ui.viewmodels.HomeViewModel
+import com.example.ui.viewmodels.ScreenViewModelFactory
+import com.example.ui.viewmodels.SettingsViewModel
+import com.example.ui.viewmodels.StatsViewModel
 
 enum class DayWiseDestination(
     val route: String,
@@ -84,8 +97,10 @@ enum class DayWiseDestination(
 
 @Composable
 fun DayWiseApp(
-    uiState: DayWiseUiState,
-    viewModel: DayWiseViewModel,
+    userId: String,
+    repository: DayWiseDataRepository,
+    initialPreferences: UserPreferences,
+    currentPreferences: UserPreferences,
     userDisplayName: String?,
     userEmail: String?,
     onSignOut: () -> Unit,
@@ -99,6 +114,22 @@ fun DayWiseApp(
     val syncErrorText = stringResource(R.string.sync_error_generic)
     val saveErrorText = stringResource(R.string.sync_error_save)
     val layoutDirection = LocalLayoutDirection.current
+    val todayKey = remember { DateUtils.todayKey() }
+
+    val vmFactory = remember(userId, repository) {
+        ScreenViewModelFactory(userId, repository, initialPreferences)
+    }
+
+    // One dedicated ViewModel per screen; each screen route collects only its own StateFlow
+    // so updates on one tab never trigger recomposition on unrelated tabs.
+    val homeViewModel: HomeViewModel = viewModel(key = "${userId}_home", factory = vmFactory)
+    val habitsViewModel: HabitsViewModel = viewModel(key = "${userId}_habits", factory = vmFactory)
+    val expensesViewModel: ExpensesViewModel = viewModel(key = "${userId}_expenses", factory = vmFactory)
+    val statsViewModel: StatsViewModel = viewModel(key = "${userId}_stats", factory = vmFactory)
+    val settingsViewModel: SettingsViewModel = viewModel(key = "${userId}_settings", factory = vmFactory)
+
+    // Keep the exact same smooth startup fade-in once Home data is ready
+    val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
 
     // Shared modal state across screens
     var showHabitSheet by remember { mutableStateOf(false) }
@@ -110,16 +141,6 @@ fun DayWiseApp(
     var deletingExpense by remember { mutableStateOf<Expense?>(null) }
 
     var showBudgetDialog by remember { mutableStateOf(false) }
-
-    LaunchedEffect(uiState.hasSyncError, uiState.hasSaveError) {
-        if (uiState.hasSaveError) {
-            snackbarHostState.showSnackbar(saveErrorText)
-            viewModel.dismissErrors()
-        } else if (uiState.hasSyncError) {
-            snackbarHostState.showSnackbar(syncErrorText)
-            viewModel.dismissErrors()
-        }
-    }
 
     val navigateTo = remember(navController) {
         { destination: DayWiseDestination ->
@@ -144,165 +165,214 @@ fun DayWiseApp(
 
     val destinations = remember { DayWiseDestination.entries }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useRail = maxWidth >= 600.dp
+    AnimatedVisibility(
+        visible = homeUiState.isReady,
+        enter = fadeIn(animationSpec = tween(220))
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useRail = maxWidth >= 600.dp
 
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            bottomBar = {
-                if (!useRail) {
-                    FloatingBottomNavBar(
-                        destinations = destinations,
-                        currentRoute = currentRoute,
-                        onSelect = navigateTo
-                    )
-                }
-            }
-        ) { innerPadding ->
-            // Provide the floating bar's exact height + gesture inset to scrollable screens
-            // so content flows smoothly underneath while the last item and FABs stay clear.
-            val bottomInset = if (useRail) innerPadding.calculateBottomPadding() else innerPadding.calculateBottomPadding()
-
-            CompositionLocalProvider(LocalBottomBarInset provides bottomInset) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(
-                            top = innerPadding.calculateTopPadding(),
-                            start = innerPadding.calculateStartPadding(layoutDirection),
-                            end = innerPadding.calculateEndPadding(layoutDirection),
-                            bottom = if (useRail) innerPadding.calculateBottomPadding() else 0.dp
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = MaterialTheme.colorScheme.background,
+                contentWindowInsets = WindowInsets.safeDrawing,
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                bottomBar = {
+                    if (!useRail) {
+                        FloatingBottomNavBar(
+                            destinations = destinations,
+                            currentRoute = currentRoute,
+                            onSelect = navigateTo
                         )
-                ) {
-                    if (useRail) {
-                        NavigationRail(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.fillMaxHeight()
-                        ) {
-                            destinations.forEach { dest ->
-                                val selected = currentRoute == dest.route
-                                NavigationRailItem(
-                                    selected = selected,
-                                    onClick = { navigateTo(dest) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                            contentDescription = stringResource(dest.labelRes)
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = stringResource(dest.labelRes),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1
-                                        )
-                                    },
-                                    colors = NavigationRailItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primary,
-                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                    ),
-                                    modifier = Modifier.testTag("rail_${dest.route}")
-                                )
+                    }
+                }
+            ) { innerPadding ->
+                val bottomInset = innerPadding.calculateBottomPadding()
+
+                CompositionLocalProvider(LocalBottomBarInset provides bottomInset) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                top = innerPadding.calculateTopPadding(),
+                                start = innerPadding.calculateStartPadding(layoutDirection),
+                                end = innerPadding.calculateEndPadding(layoutDirection),
+                                bottom = if (useRail) bottomInset else 0.dp
+                            )
+                    ) {
+                        if (useRail) {
+                            NavigationRail(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                modifier = Modifier.fillMaxHeight()
+                            ) {
+                                destinations.forEach { dest ->
+                                    val selected = currentRoute == dest.route
+                                    NavigationRailItem(
+                                        selected = selected,
+                                        onClick = { navigateTo(dest) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                                contentDescription = stringResource(dest.labelRes)
+                                            )
+                                        },
+                                        label = {
+                                            Text(
+                                                text = stringResource(dest.labelRes),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                maxLines = 1
+                                            )
+                                        },
+                                        colors = NavigationRailItemDefaults.colors(
+                                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            indicatorColor = MaterialTheme.colorScheme.primary,
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                        ),
+                                        modifier = Modifier.testTag("rail_${dest.route}")
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    Box(modifier = Modifier.weight(1f)) {
-                        // Lightweight fade-only route transitions (no full-screen scale layer).
-                        NavHost(
-                            navController = navController,
-                            startDestination = DayWiseDestination.HOME.route,
-                            enterTransition = {
-                                fadeIn(animationSpec = tween(160, easing = FastOutSlowInEasing))
-                            },
-                            exitTransition = {
-                                fadeOut(animationSpec = tween(100, easing = FastOutSlowInEasing))
-                            },
-                            popEnterTransition = {
-                                fadeIn(animationSpec = tween(160, easing = FastOutSlowInEasing))
-                            },
-                            popExitTransition = {
-                                fadeOut(animationSpec = tween(100, easing = FastOutSlowInEasing))
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            composable(DayWiseDestination.HOME.route) {
-                                HomeScreen(
-                                    uiState = uiState,
-                                    onToggleHabit = { habitId -> viewModel.toggleHabit(habitId, uiState.todayKey) },
-                                    onAddHabit = {
-                                        editingHabit = null
-                                        showHabitSheet = true
-                                    },
-                                    onAddExpense = {
-                                        editingExpense = null
-                                        showExpenseSheet = true
-                                    },
-                                    onNavigateToHabits = { navigateTo(DayWiseDestination.HABITS) },
-                                    onNavigateToExpenses = { navigateTo(DayWiseDestination.EXPENSES) }
-                                )
-                            }
+                        Box(modifier = Modifier.weight(1f)) {
+                            NavHost(
+                                navController = navController,
+                                startDestination = DayWiseDestination.HOME.route,
+                                enterTransition = {
+                                    fadeIn(animationSpec = tween(160, easing = FastOutSlowInEasing))
+                                },
+                                exitTransition = {
+                                    fadeOut(animationSpec = tween(100, easing = FastOutSlowInEasing))
+                                },
+                                popEnterTransition = {
+                                    fadeIn(animationSpec = tween(160, easing = FastOutSlowInEasing))
+                                },
+                                popExitTransition = {
+                                    fadeOut(animationSpec = tween(100, easing = FastOutSlowInEasing))
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                composable(DayWiseDestination.HOME.route) {
+                                    val state by homeViewModel.uiState.collectAsStateWithLifecycle()
+                                    LaunchedEffect(state.hasSyncError, state.hasSaveError) {
+                                        if (state.hasSaveError) {
+                                            snackbarHostState.showSnackbar(saveErrorText)
+                                            homeViewModel.dismissErrors()
+                                        } else if (state.hasSyncError) {
+                                            snackbarHostState.showSnackbar(syncErrorText)
+                                            homeViewModel.dismissErrors()
+                                        }
+                                    }
+                                    HomeScreen(
+                                        uiState = state,
+                                        onToggleHabit = homeViewModel::toggleHabit,
+                                        onAddHabit = {
+                                            editingHabit = null
+                                            showHabitSheet = true
+                                        },
+                                        onAddExpense = {
+                                            editingExpense = null
+                                            showExpenseSheet = true
+                                        },
+                                        onNavigateToHabits = { navigateTo(DayWiseDestination.HABITS) },
+                                        onNavigateToExpenses = { navigateTo(DayWiseDestination.EXPENSES) }
+                                    )
+                                }
 
-                            composable(DayWiseDestination.HABITS.route) {
-                                HabitsScreen(
-                                    uiState = uiState,
-                                    onSelectDay = viewModel::selectHabitDay,
-                                    onShiftMonth = viewModel::shiftHabitMonth,
-                                    onToggleHabit = viewModel::toggleHabit,
-                                    onAddHabit = {
-                                        editingHabit = null
-                                        showHabitSheet = true
-                                    },
-                                    onEditHabit = { habit ->
-                                        editingHabit = habit
-                                        showHabitSheet = true
-                                    },
-                                    onDeleteHabit = { habit -> deletingHabit = habit }
-                                )
-                            }
+                                composable(DayWiseDestination.HABITS.route) {
+                                    val state by habitsViewModel.uiState.collectAsStateWithLifecycle()
+                                    LaunchedEffect(state.hasSyncError, state.hasSaveError) {
+                                        if (state.hasSaveError) {
+                                            snackbarHostState.showSnackbar(saveErrorText)
+                                            habitsViewModel.dismissErrors()
+                                        } else if (state.hasSyncError) {
+                                            snackbarHostState.showSnackbar(syncErrorText)
+                                            habitsViewModel.dismissErrors()
+                                        }
+                                    }
+                                    HabitsScreen(
+                                        uiState = state,
+                                        onSelectDay = habitsViewModel::selectDay,
+                                        onShiftMonth = habitsViewModel::shiftMonth,
+                                        onToggleHabit = habitsViewModel::toggleHabit,
+                                        onAddHabit = {
+                                            editingHabit = null
+                                            showHabitSheet = true
+                                        },
+                                        onEditHabit = { habit ->
+                                            editingHabit = habit
+                                            showHabitSheet = true
+                                        },
+                                        onDeleteHabit = { habit -> deletingHabit = habit }
+                                    )
+                                }
 
-                            composable(DayWiseDestination.EXPENSES.route) {
-                                ExpensesScreen(
-                                    uiState = uiState,
-                                    onShiftMonth = viewModel::shiftExpenseMonth,
-                                    onAddExpense = {
-                                        editingExpense = null
-                                        showExpenseSheet = true
-                                    },
-                                    onEditExpense = { expense ->
-                                        editingExpense = expense
-                                        showExpenseSheet = true
-                                    },
-                                    onDeleteExpense = { expense -> deletingExpense = expense },
-                                    onEditBudget = { showBudgetDialog = true }
-                                )
-                            }
+                                composable(DayWiseDestination.EXPENSES.route) {
+                                    val state by expensesViewModel.uiState.collectAsStateWithLifecycle()
+                                    LaunchedEffect(state.hasSyncError, state.hasSaveError) {
+                                        if (state.hasSaveError) {
+                                            snackbarHostState.showSnackbar(saveErrorText)
+                                            expensesViewModel.dismissErrors()
+                                        } else if (state.hasSyncError) {
+                                            snackbarHostState.showSnackbar(syncErrorText)
+                                            expensesViewModel.dismissErrors()
+                                        }
+                                    }
+                                    ExpensesScreen(
+                                        uiState = state,
+                                        onShiftMonth = expensesViewModel::shiftMonth,
+                                        onAddExpense = {
+                                            editingExpense = null
+                                            showExpenseSheet = true
+                                        },
+                                        onEditExpense = { expense ->
+                                            editingExpense = expense
+                                            showExpenseSheet = true
+                                        },
+                                        onDeleteExpense = { expense -> deletingExpense = expense },
+                                        onEditBudget = { showBudgetDialog = true }
+                                    )
+                                }
 
-                            composable(DayWiseDestination.STATS.route) {
-                                StatsScreen(
-                                    uiState = uiState,
-                                    onSelectPeriod = viewModel::selectStatsPeriod
-                                )
-                            }
+                                composable(DayWiseDestination.STATS.route) {
+                                    val state by statsViewModel.uiState.collectAsStateWithLifecycle()
+                                    LaunchedEffect(state.hasSyncError) {
+                                        if (state.hasSyncError) {
+                                            snackbarHostState.showSnackbar(syncErrorText)
+                                            statsViewModel.dismissErrors()
+                                        }
+                                    }
+                                    StatsScreen(
+                                        uiState = state,
+                                        onSelectPeriod = statsViewModel::selectPeriod
+                                    )
+                                }
 
-                            composable(DayWiseDestination.SETTINGS.route) {
-                                SettingsScreen(
-                                    uiState = uiState,
-                                    userDisplayName = userDisplayName,
-                                    userEmail = userEmail,
-                                    onSelectTheme = viewModel::setThemeMode,
-                                    onSelectLanguage = viewModel::setLanguage,
-                                    onSelectCurrency = viewModel::setCurrency,
-                                    onEditBudget = { showBudgetDialog = true },
-                                    onResetAllData = viewModel::resetAllData,
-                                    onSignOut = onSignOut
-                                )
+                                composable(DayWiseDestination.SETTINGS.route) {
+                                    val state by settingsViewModel.uiState.collectAsStateWithLifecycle()
+                                    LaunchedEffect(state.hasSyncError, state.hasSaveError) {
+                                        if (state.hasSaveError) {
+                                            snackbarHostState.showSnackbar(saveErrorText)
+                                            settingsViewModel.dismissErrors()
+                                        } else if (state.hasSyncError) {
+                                            snackbarHostState.showSnackbar(syncErrorText)
+                                            settingsViewModel.dismissErrors()
+                                        }
+                                    }
+                                    SettingsScreen(
+                                        uiState = state,
+                                        userDisplayName = userDisplayName,
+                                        userEmail = userEmail,
+                                        onSelectTheme = settingsViewModel::setThemeMode,
+                                        onSelectLanguage = settingsViewModel::setLanguage,
+                                        onSelectCurrency = settingsViewModel::setCurrency,
+                                        onEditBudget = { showBudgetDialog = true },
+                                        onResetAllData = settingsViewModel::resetAllData,
+                                        onSignOut = onSignOut
+                                    )
+                                }
                             }
                         }
                     }
@@ -316,7 +386,7 @@ fun DayWiseApp(
         HabitEditorSheet(
             existingHabit = editingHabit,
             onSave = { title, note, iconName, target ->
-                viewModel.saveHabit(editingHabit, title, note, iconName, target)
+                habitsViewModel.saveHabit(editingHabit, title, note, iconName, target)
                 showHabitSheet = false
                 editingHabit = null
             },
@@ -331,11 +401,11 @@ fun DayWiseApp(
     if (showExpenseSheet) {
         ExpenseEditorSheet(
             existingExpense = editingExpense,
-            initialDayKey = uiState.todayKey,
-            currency = uiState.preferences.currency,
-            languageCode = uiState.preferences.language.code,
+            initialDayKey = todayKey,
+            currency = currentPreferences.currency,
+            languageCode = currentPreferences.language.code,
             onSave = { amount, categoryKey, note, dayKey ->
-                viewModel.saveExpense(editingExpense, amount, categoryKey, note, dayKey)
+                expensesViewModel.saveExpense(editingExpense, amount, categoryKey, note, dayKey)
                 showExpenseSheet = false
                 editingExpense = null
             },
@@ -349,11 +419,11 @@ fun DayWiseApp(
     // Shared Monthly Budget Dialog
     if (showBudgetDialog) {
         BudgetEditDialog(
-            currentBudget = uiState.preferences.monthlyBudget,
-            currency = uiState.preferences.currency,
-            languageCode = uiState.preferences.language.code,
+            currentBudget = currentPreferences.monthlyBudget,
+            currency = currentPreferences.currency,
+            languageCode = currentPreferences.language.code,
             onSave = { amount ->
-                viewModel.setMonthlyBudget(amount)
+                settingsViewModel.setMonthlyBudget(amount)
                 showBudgetDialog = false
             },
             onDismiss = { showBudgetDialog = false }
@@ -366,7 +436,7 @@ fun DayWiseApp(
             title = stringResource(R.string.habits_delete_title),
             message = stringResource(R.string.habits_delete_message, habit.title),
             onConfirm = {
-                viewModel.deleteHabit(habit)
+                habitsViewModel.deleteHabit(habit)
                 deletingHabit = null
             },
             onDismiss = { deletingHabit = null }
@@ -375,21 +445,21 @@ fun DayWiseApp(
 
     // Delete Expense Confirmation
     deletingExpense?.let { expense ->
-        val amountText = remember(expense.amount, uiState.preferences.currency, uiState.preferences.language.code) {
+        val amountText = remember(expense.amount, currentPreferences.currency, currentPreferences.language.code) {
             FormatUtils.formatAmount(
                 expense.amount,
-                uiState.preferences.currency,
-                uiState.preferences.language.code
+                currentPreferences.currency,
+                currentPreferences.language.code
             )
         }
         val desc = expense.note.ifBlank {
-            stringResource(com.example.domain.ExpenseCategory.fromKey(expense.categoryKey).labelRes)
+            stringResource(ExpenseCategory.fromKey(expense.categoryKey).labelRes)
         }
         ConfirmDeleteDialog(
             title = stringResource(R.string.expenses_delete_title),
             message = stringResource(R.string.expenses_delete_message, desc, amountText),
             onConfirm = {
-                viewModel.deleteExpense(expense)
+                expensesViewModel.deleteExpense(expense)
                 deletingExpense = null
             },
             onDismiss = { deletingExpense = null }

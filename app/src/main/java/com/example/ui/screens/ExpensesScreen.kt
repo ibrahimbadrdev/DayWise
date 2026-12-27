@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,7 +48,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,7 +65,7 @@ import com.example.domain.CurrencyOption
 import com.example.domain.DateUtils
 import com.example.domain.ExpenseCategory
 import com.example.domain.FormatUtils
-import com.example.ui.DayWiseUiState
+import com.example.ui.viewmodels.ExpensesUiState
 import com.example.ui.components.BudgetWarningBanner
 import com.example.ui.components.DayWiseCard
 import com.example.ui.components.EmptyStateCard
@@ -71,7 +76,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun ExpensesScreen(
-    uiState: DayWiseUiState,
+    uiState: ExpensesUiState,
     onShiftMonth: (Int) -> Unit,
     onAddExpense: () -> Unit,
     onEditExpense: (Expense) -> Unit,
@@ -295,11 +300,13 @@ private fun MonthlyBudgetCard(
     languageCode: String,
     onEditBudget: () -> Unit
 ) {
-    val animatedFill by animateFloatAsState(
+    val animatedFillState = animateFloatAsState(
         targetValue = budgetRatio.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "budget_bar"
     )
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val barColor = when {
         budgetRatio >= 1.0f -> MaterialTheme.colorScheme.error
         budgetRatio >= 0.8f -> DayWiseThemeExtras.colors.warning
@@ -363,21 +370,31 @@ private fun MonthlyBudgetCard(
             )
 
             Spacer(modifier = Modifier.height(10.dp))
-            Box(
+            Spacer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(10.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(animatedFill)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(barColor)
-                )
-            }
+                    .drawWithCache {
+                        val radius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                        onDrawBehind {
+                            drawRoundRect(
+                                color = trackColor,
+                                size = size,
+                                cornerRadius = radius
+                            )
+                            val fillWidth = (size.width * animatedFillState.value).coerceIn(0f, size.width)
+                            if (fillWidth > 0f) {
+                                val left = if (isRtl) size.width - fillWidth else 0f
+                                drawRoundRect(
+                                    color = barColor,
+                                    topLeft = Offset(left, 0f),
+                                    size = Size(fillWidth, size.height),
+                                    cornerRadius = radius
+                                )
+                            }
+                        }
+                    }
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
             Row(

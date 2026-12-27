@@ -1,6 +1,7 @@
 package com.example.data.remote
 
 import com.example.data.local.PreferencesRepository
+import com.example.data.repository.DayWiseDataRepository
 import com.example.domain.AppLanguage
 import com.example.domain.CurrencyOption
 import com.example.domain.DateUtils
@@ -33,7 +34,7 @@ class DayWiseFirestoreRepository(
     private val auth: FirebaseAuth = Firebase.auth,
     private val localPrefs: PreferencesRepository,
     private val onDataChanged: (suspend () -> Unit)? = null
-) {
+) : DayWiseDataRepository {
     private fun requireUserId(): String =
         auth.currentUser?.uid ?: throw IllegalStateException("User not signed in")
 
@@ -49,7 +50,7 @@ class DayWiseFirestoreRepository(
     private fun preferencesDoc(uid: String) =
         db.collection("users").document(uid).collection("settings").document(PREFS_DOC_ID)
 
-    fun observeHabits(uid: String): Flow<List<Habit>> =
+    override fun observeHabits(uid: String): Flow<List<Habit>> =
         habitsCollection(uid)
             .snapshots(MetadataChanges.EXCLUDE)
             .map { snapshot ->
@@ -71,7 +72,7 @@ class DayWiseFirestoreRepository(
                 }.sortedBy { it.createdAtMillis }
             }
 
-    fun observeHabitLogs(uid: String): Flow<List<HabitLog>> =
+    override fun observeHabitLogs(uid: String): Flow<List<HabitLog>> =
         habitLogsCollection(uid)
             .snapshots(MetadataChanges.EXCLUDE)
             .map { snapshot ->
@@ -90,7 +91,32 @@ class DayWiseFirestoreRepository(
                 }
             }
 
-    fun observeExpenses(uid: String): Flow<List<Expense>> =
+    override fun observeHabitLogsInRange(
+        uid: String,
+        startDayKey: String,
+        endDayKey: String
+    ): Flow<List<HabitLog>> =
+        habitLogsCollection(uid)
+            .whereGreaterThanOrEqualTo("dayKey", startDayKey)
+            .whereLessThanOrEqualTo("dayKey", endDayKey)
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snapshot ->
+                snapshot.documents.mapNotNull { doc ->
+                    val dto = doc.toObject(
+                        HabitLogDto::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ) ?: return@mapNotNull null
+                    HabitLog(
+                        id = doc.id,
+                        userId = dto.userId,
+                        habitId = dto.habitId,
+                        dayKey = dto.dayKey,
+                        createdAtMillis = dto.createdAt?.toDate()?.time ?: 0L
+                    )
+                }
+            }
+
+    override fun observeExpenses(uid: String): Flow<List<Expense>> =
         expensesCollection(uid)
             .snapshots(MetadataChanges.EXCLUDE)
             .map { snapshot ->
@@ -114,7 +140,37 @@ class DayWiseFirestoreRepository(
                 )
             }
 
-    fun observePreferences(uid: String): Flow<UserPreferences?> =
+    override fun observeExpensesInRange(
+        uid: String,
+        startDayKey: String,
+        endDayKey: String
+    ): Flow<List<Expense>> =
+        expensesCollection(uid)
+            .whereGreaterThanOrEqualTo("dayKey", startDayKey)
+            .whereLessThanOrEqualTo("dayKey", endDayKey)
+            .snapshots(MetadataChanges.EXCLUDE)
+            .map { snapshot ->
+                snapshot.documents.mapNotNull { doc ->
+                    val dto = doc.toObject(
+                        ExpenseDto::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ) ?: return@mapNotNull null
+                    Expense(
+                        id = doc.id,
+                        userId = dto.userId,
+                        amount = dto.amount,
+                        categoryKey = ExpenseCategory.fromKey(dto.categoryKey).key,
+                        note = dto.note,
+                        dayKey = dto.dayKey,
+                        timestampMillis = dto.createdAt?.toDate()?.time ?: 0L
+                    )
+                }.sortedWith(
+                    compareByDescending<Expense> { it.dayKey }
+                        .thenByDescending { it.timestampMillis }
+                )
+            }
+
+    override fun observePreferences(uid: String): Flow<UserPreferences?> =
         preferencesDoc(uid)
             .snapshots(MetadataChanges.EXCLUDE)
             .map { doc ->
@@ -131,7 +187,7 @@ class DayWiseFirestoreRepository(
                 )
             }
 
-    suspend fun createHabit(
+    override suspend fun createHabit(
         title: String,
         note: String,
         iconName: String,
@@ -175,7 +231,7 @@ class DayWiseFirestoreRepository(
         }
     }
 
-    suspend fun updateHabit(
+    override suspend fun updateHabit(
         existing: Habit,
         title: String,
         note: String,
@@ -218,7 +274,7 @@ class DayWiseFirestoreRepository(
         }
     }
 
-    suspend fun deleteHabit(habit: Habit): Result<Unit> {
+    override suspend fun deleteHabit(habit: Habit): Result<Unit> {
         if (habit.id.isBlank()) {
             return Result.failure(IllegalArgumentException("Missing habit id"))
         }
@@ -252,7 +308,7 @@ class DayWiseFirestoreRepository(
         }
     }
 
-    suspend fun toggleHabitCompletion(
+    override suspend fun toggleHabitCompletion(
         habitId: String,
         dayKey: String,
         currentlyCompleted: Boolean
@@ -292,7 +348,7 @@ class DayWiseFirestoreRepository(
         }
     }
 
-    suspend fun saveExpense(
+    override suspend fun saveExpense(
         existing: Expense?,
         amount: Double,
         categoryKey: String,
@@ -353,7 +409,7 @@ class DayWiseFirestoreRepository(
         }
     }
 
-    suspend fun deleteExpense(expense: Expense): Result<Unit> {
+    override suspend fun deleteExpense(expense: Expense): Result<Unit> {
         if (expense.id.isBlank()) {
             return Result.failure(IllegalArgumentException("Missing expense id"))
         }
@@ -374,12 +430,12 @@ class DayWiseFirestoreRepository(
         }
     }
 
-    suspend fun updatePreferences(
+    override suspend fun updatePreferences(
         currentPrefs: UserPreferences,
-        themeMode: ThemeMode = currentPrefs.themeMode,
-        currency: CurrencyOption = currentPrefs.currency,
-        language: AppLanguage = currentPrefs.language,
-        monthlyBudget: Double = currentPrefs.monthlyBudget
+        themeMode: ThemeMode,
+        currency: CurrencyOption,
+        language: AppLanguage,
+        monthlyBudget: Double
     ): Result<Unit> {
         val safeBudget = monthlyBudget.takeIf { it.isFinite() }?.coerceIn(0.0, MAX_MONEY) ?: 0.0
         val nextPrefs = UserPreferences(
@@ -430,11 +486,11 @@ class DayWiseFirestoreRepository(
         }
     }
 
-    suspend fun ensureLocalPreferencesMirrored(prefs: UserPreferences) {
+    override suspend fun ensureLocalPreferencesMirrored(prefs: UserPreferences) {
         localPrefs.saveAllPreferences(prefs)
     }
 
-    suspend fun syncWidgetSummary(
+    override suspend fun syncWidgetSummary(
         dayKey: String,
         completedToday: Int,
         totalHabits: Int,
@@ -444,7 +500,7 @@ class DayWiseFirestoreRepository(
         onDataChanged?.invoke()
     }
 
-    suspend fun resetAllData(): Result<Unit> {
+    override suspend fun resetAllData(): Result<Unit> {
         val uid = auth.currentUser?.uid
             ?: return Result.failure(IllegalStateException("User not signed in"))
         val path = "users/$uid"

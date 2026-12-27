@@ -66,7 +66,7 @@ import com.example.domain.CalendarDayCell
 import com.example.domain.DateUtils
 import com.example.domain.HabitIcon
 import com.example.domain.HabitWithStats
-import com.example.ui.DayWiseUiState
+import com.example.ui.viewmodels.HabitsUiState
 import com.example.ui.components.DayWiseCard
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.LocalBottomBarInset
@@ -75,7 +75,7 @@ import com.example.ui.theme.DayWiseThemeExtras
 
 @Composable
 fun HabitsScreen(
-    uiState: DayWiseUiState,
+    uiState: HabitsUiState,
     onSelectDay: (String) -> Unit,
     onShiftMonth: (Int) -> Unit,
     onToggleHabit: (String, String) -> Unit,

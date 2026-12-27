@@ -6,7 +6,11 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "expenses",
-    indices = [Index("dayKey")]
+    indices = [
+        Index(value = ["dayKey"]),
+        Index(value = ["categoryKey"]),
+        Index(value = ["dayKey", "categoryKey"])
+    ]
 )
 data class ExpenseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,

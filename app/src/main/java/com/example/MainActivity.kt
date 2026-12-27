@@ -5,9 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -22,14 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.data.local.PreferencesRepository
-import com.example.data.remote.DayWiseFirestoreRepository
 import com.example.domain.ThemeMode
 import com.example.domain.UserPreferences
 import com.example.ui.DayWiseApp
-import com.example.ui.DayWiseViewModel
-import com.example.ui.DayWiseViewModelFactory
 import com.example.ui.auth.GoogleSignInResult
 import com.example.ui.auth.attemptAutoSignIn
 import com.example.ui.auth.authStateFlow
@@ -39,9 +31,6 @@ import com.example.ui.screens.AuthScreen
 import com.example.ui.theme.DayWiseTheme
 import com.example.widget.DayWiseGlanceWidget
 import com.example.widget.DayWiseWidgetUpdater
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -54,16 +43,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handleWidgetIntent(intent)
 
-        val prefsRepository = PreferencesRepository(applicationContext)
-        val firestoreDatabaseId = getString(R.string.firestore_database_id)
-        val firestoreDb = FirebaseFirestore.getInstance(firestoreDatabaseId)
-        val auth = Firebase.auth
-        val repository = DayWiseFirestoreRepository(
-            db = firestoreDb,
-            auth = auth,
-            localPrefs = prefsRepository,
-            onDataChanged = { DayWiseWidgetUpdater.scheduleUpdate(applicationContext) }
-        )
+        val container = (application as DayWiseApplication).container
+        val prefsRepository = container.prefsRepository
+        val auth = container.auth
+        val repository = container.repository
 
         setContent {
             val context = LocalContext.current
@@ -135,41 +118,28 @@ class MainActivity : ComponentActivity() {
                     } else {
                         val uid = currentUser.uid
                         key(uid) {
-                            val viewModel: DayWiseViewModel = viewModel(
-                                key = uid,
-                                factory = DayWiseViewModelFactory(
-                                    userId = uid,
-                                    repository = repository,
-                                    initialPreferences = localPrefs
-                                )
+                            DayWiseApp(
+                                userId = uid,
+                                repository = repository,
+                                initialPreferences = localPrefs,
+                                currentPreferences = localPrefs,
+                                userDisplayName = currentUser.displayName,
+                                userEmail = currentUser.email,
+                                onSignOut = {
+                                    scope.launch {
+                                        signOutGoogle(
+                                            context = context,
+                                            auth = auth,
+                                            onBeforeSignOut = {
+                                                prefsRepository.clearWidgetSummary()
+                                                DayWiseWidgetUpdater.scheduleUpdate(applicationContext)
+                                            }
+                                        )
+                                    }
+                                },
+                                openQuickAddExpense = quickAddRequested,
+                                onConsumeQuickAddExpense = { openQuickAddExpense.value = false }
                             )
-                            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-                            AnimatedVisibility(
-                                visible = uiState.isReady,
-                                enter = fadeIn(animationSpec = tween(220))
-                            ) {
-                                DayWiseApp(
-                                    uiState = uiState,
-                                    viewModel = viewModel,
-                                    userDisplayName = currentUser.displayName,
-                                    userEmail = currentUser.email,
-                                    onSignOut = {
-                                        scope.launch {
-                                            signOutGoogle(
-                                                context = context,
-                                                auth = auth,
-                                                onBeforeSignOut = {
-                                                    prefsRepository.clearWidgetSummary()
-                                                    DayWiseWidgetUpdater.scheduleUpdate(applicationContext)
-                                                }
-                                            )
-                                        }
-                                    },
-                                    openQuickAddExpense = quickAddRequested,
-                                    onConsumeQuickAddExpense = { openQuickAddExpense.value = false }
-                                )
-                            }
                         }
                     }
                 }

@@ -67,6 +67,15 @@ object DateUtils {
         return monthKeyFormat().format(cal.time)
     }
 
+    fun monthBounds(monthKey: String): Pair<String, String> {
+        val cal = parseMonthKey(monthKey)
+        val keyFmt = keyFormat()
+        val start = keyFmt.format(cal.time)
+        cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH))
+        val end = keyFmt.format(cal.time)
+        return start to end
+    }
+
     fun parseMonthKey(monthKey: String): Calendar {
         val cal = Calendar.getInstance(Locale.US)
         val parsed = runCatching { monthKeyFormat().parse(monthKey) }.getOrNull()
